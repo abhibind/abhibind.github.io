@@ -229,7 +229,7 @@ const SITE = {
      ------------------------------------------------------------------ */
   works: [
     {
-      title: "Artium x Sonu Nigam",
+      title: "Sonu Nigam – UK Concert Brand Film",
       category: "Brand",
       year: "2026",
       client: "Artium Academy",
@@ -242,7 +242,7 @@ const SITE = {
       tools: ["Sound Design", "Motion Graphics", "Compositing"],
     },
     {
-      title: "Artium | Business Showcase",
+      title: "Brand Overview Film | Artium Academy",
       category: "Brand",
       year: "2026",
       client: "Artium Academy",
