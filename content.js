@@ -33,7 +33,7 @@ const SITE = {
   role: "Creative Director",                  // shown large under your name, and at the top of the header
   disciplines: "Direction · Cinematography · Editing",
   tagline:
-    "I direct, shoot and edit films with a cinematic eye, turning simple ideas into stories that connect instantly.",
+    "Filmmaker from Mumbai. I direct short films with my team at Cinetellex and lead productions from guru interviews in Rishikesh to live events, podcasts and brand films, with motion graphics and Al visuals built in, first idea to last cut.",
   email: "ak.rk.bind@gmail.com",
   availability: "Available for new projects", // small line with a glowing dot ("" = hide)
   aboutBadge: false,                           // true = show the small card on the About photo
@@ -100,7 +100,7 @@ const SITE = {
              "none"       no photo
      ------------------------------------------------------------------ */
   hero: {
-    image: "images/hero.webp",
+    image: "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/hero.webp",
     alt: "Abhishek Bind",
     layout: "cinema",
     opacity: 0.35,                         // only for "background": photo strength, 0 to 1
@@ -127,7 +127,7 @@ const SITE = {
     ],
   },
   heroButtons: {
-    primary: "View selected work",   // main button, scrolls to your work
+    primary: "View my work",   // main button, scrolls to your work
     showreel: "Watch showreel",      // only shown if showreel is set above
     talk: "Let's talk",              // top-right button and chat button in the glass panel
   },
@@ -158,7 +158,7 @@ const SITE = {
      subtitle: small text next to heading ("" = none)
      ------------------------------------------------------------------ */
   sections: {
-    work:     { show: true, nav: "Work",    title: "Selected Work", subtitle: "Films, brand stories & reels" },
+    work:     { show: true, nav: "Work",    title: "Work Showcase", subtitle: "Films, brand stories & reels" },
     about:    { show: true, nav: "About",   title: "Behind the lens", subtitle: "The person behind the camera" },
     services: { show: true, nav: "",        title: "What I do",     subtitle: "From idea to final grade" },
     contact:  { show: true, nav: "Contact", title: "Contact",       subtitle: "Let's work together" },
@@ -186,15 +186,15 @@ const SITE = {
     imageAlt: "Portrait of Abhishek Bind",
     heading: "A filmmaker with a cinematic approach.",
     paragraphs: [
-      "I am Abhishek Bind, a filmmaker who directs, shoots and edits content with a cinematic approach.",
-      "I create impactful visual stories for brands, creators and personal projects, supported by motion graphics, colour grading and modern AI tools, transforming simple ideas into films, reels and long-form videos that connect instantly with the audience.",
+      "I'm Abhishek Bind. I don't see myself as someone who just makes videos. I'm there to make the content better than the brief I was given.",
+      "I take ownership and care about the small decisions, like the pause before a line, the light on a face or the one shot that says it all, because those are what people remember. Whether it's a brand story or a short film, my job is the same: find the simplest way to say it, and make it look and sound like it matters",
     ],
   },
 
   // Numbers that count up. Examples: "50+", "4+", "1.5K", "₹2M". Use [] for none.
   stats: [
-    { value: "50+", label: "Films delivered" },
-    { value: "4+",  label: "Years of experience" },
+    { value: "200+", label: "Videos delivered" },
+    { value: "5+",  label: "Years of experience" },
     { value: "20+", label: "Brands & creators" },
   ],
 
@@ -203,10 +203,10 @@ const SITE = {
      8. SERVICES  (copy a { } block to add one, delete a block to remove)
      ------------------------------------------------------------------ */
   services: [
-    { title: "Creative Direction", text: "Concept, script, look and feel, shaping an idea into a clear visual language." },
-    { title: "Cinematography",     text: "Lighting, framing and camera work built to serve the story." },
-    { title: "Editing & Post",     text: "Pacing, colour grading, motion graphics, VFX, sound and SFX design." },
-    { title: "GenAI Production",   text: "AI-generated scenes, narration and visuals that overcome production limits." },
+    { title: "Creative Direction", text: "I start with the idea, then write it, plan it and decide how it should look and feel" },
+    { title: "Cinematography",     text: "Lighting, framing and camera movement, built to serve the story." },
+    { title: "Editing & Post",     text: "Pacing, colour grading, motion graphics, VFX and sound design." },
+    { title: "GenAI Production",   text: "Al scenes, narration and visuals that overcome production limits." },
   ],
 
 
@@ -245,7 +245,7 @@ const SITE = {
      ------------------------------------------------------------------ */
   works: [
     {
-      title: "Artium x Sonu Nigam",
+      title: "Sonu Nigam – UK Concert Brand Film",
       category: "Brand",
       year: "2026",
       client: "Artium Academy",
@@ -264,7 +264,7 @@ const SITE = {
       ],
     },
     {
-      title: "Artium | Business Showcase",
+      title: "Brand Overview Film | Artium Academy",
       category: "Brand",
       year: "2026",
       client: "Artium Academy",
