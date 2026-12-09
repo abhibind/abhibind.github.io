@@ -290,7 +290,7 @@ const SITE = {
       role: "Director, Editor",
       format: "horizontal",
       length: "long",
-      selected: "Yes",
+      selected: "no",
       youtube: "h3xiFr350_8",
       thumbnail: "",
       description:
