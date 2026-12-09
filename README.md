@@ -2,7 +2,7 @@
 
 Black, white and dark grey. The site alternates dark sections (header, About, Contact, footer) with white / off-white sections (moving band, Work, Services). The menu switches colour automatically with the section under it.
 
-Static site for GitHub Pages. No build step. Upload `index.html`, `styles.css`, `script.js`, `content.js`, `editor.js` and `editor.css`.
+Static site for GitHub Pages. No build step. Upload `index.html`, `styles.css`, `script.js`, `content.js`, `editor.js`, `editor.css` and the `images` folder (it holds the header photo, `images/hero.webp`).
 
 ## Edit text right on the website (no code)
 Add `?edit` to the end of your site link, for example `https://yourname.github.io/portfolio/?edit`.

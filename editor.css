@@ -72,6 +72,17 @@
 .pfe-field label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--pe-card-muted); font-size: 12px; }
 .pfe-field.changed label span::after { content: " · changed"; color: var(--pe-blue); }
 .pfe-reset { border: 0; background: none; color: var(--pe-card-ink); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.pfe-field label span { margin-right: auto; }
+/* list items: move / copy / delete, picture upload */
+.pfe-grp { margin: 8px 0 4px; padding: 0 12px 4px; border: 1px solid var(--pe-card-line); border-radius: 12px; }
+.pfe-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0 8px; font-size: 13px; }
+.pfe-item b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pfe-ops { display: inline-flex; gap: 4px; flex: none; }
+.pfe-ops button, .pfe-up { min-width: 26px; height: 26px; padding: 0 8px; border: 1px solid var(--pe-card-line); border-radius: 8px; background: #fff; color: var(--pe-card-ink); font: inherit; font-size: 12px; cursor: pointer; }
+.pfe-ops button:hover:not(:disabled), .pfe-up:hover { border-color: var(--pe-card-ink); }
+.pfe-ops button:disabled { opacity: .35; cursor: default; }
+.pfe-ops .pfe-del { color: #c22; }
+.pfe-ops .pfe-del:hover:not(:disabled) { border-color: #c22; }
 .pfe-ui textarea, .pfe-ui input[type="text"], .pfe-ui input[type="password"], .pfe-ui input[type="search"] {
   display: block; width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--pe-card-line); border-radius: 10px;
   background: #f6f5f2; color: var(--pe-card-ink); font: inherit; font-size: 15px; line-height: 1.4; resize: none; outline: none;

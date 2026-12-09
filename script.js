@@ -17,6 +17,13 @@
   if (EDIT) {
     try {
       const d = JSON.parse(localStorage.getItem("pf-edit-draft") || "null");
+      if (d && d.src) { // you added, moved or deleted items: show your draft copy of content.js
+        try {
+          const fresh = new Function(d.src + "\n;return SITE;")();
+          Object.keys(SITE).forEach((k) => delete SITE[k]);
+          Object.assign(SITE, fresh);
+        } catch (e) {}
+      }
       if (d && d.changes) Object.entries(d.changes).forEach(([p, v]) => {
         const keys = p.split("."), last = keys.pop();
         const o = get(SITE, keys.join("."));
@@ -42,6 +49,7 @@
   Object.entries(colourVars).forEach(([k, v]) => { if (T[k]) root.style.setProperty(v, T[k]); });
   if (T.sansFont) root.style.setProperty("--sans", `"${T.sansFont}", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif`);
   if (T.serifFont) root.style.setProperty("--serif", `"${T.serifFont}", "Times New Roman", Georgia, serif`);
+  if (T.titleFont) root.style.setProperty("--display", `"${T.titleFont}", "Inter Tight", system-ui, sans-serif`);
   if (S.thumbsBlackAndWhite !== false) root.classList.add("bw-thumbs");
   let fontLink = null;
   if (T.fontsUrl) {
@@ -50,6 +58,7 @@
     document.head.appendChild(fontLink);
   }
   root.classList.add("photo-" + (S.photoStyle || "bw"));
+  if (S.aboutPhotosInColour) root.classList.add("about-colour");
   if (S.grain === false && $(".grain")) $(".grain").remove();
 
   /* ---------- Helpers: letters + fit-to-width text ---------- */
@@ -126,8 +135,8 @@
   /* ---------- Title, top bar ---------- */
   document.title = `${SITE.name} | ${SITE.role}`;
   const initials = SITE.name.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-  $("#brand").innerHTML = `<span class="mark glass">${esc(initials)}</span><span class="bn">${esc(SITE.name)}</span>`;
-  $("#nav-cta-text").textContent = B.talk || "Let's talk";
+  if ($("#brand")) $("#brand").innerHTML = `<span class="mark glass">${esc(initials)}</span><span class="bn">${esc(SITE.name)}</span>`;
+  if ($("#nav-cta-text")) $("#nav-cta-text").textContent = B.talk || "Let's talk";
 
   /* ---------- Loading screen ---------- */
   let readyResolve;
@@ -229,9 +238,15 @@
 
   // Photo
   const layoutRaw = H.layout || "center";
-  const layout = !H.image ? "none" : layoutRaw === "background" ? "background" : layoutRaw === "none" ? "none" : "center";
+  const layout = !H.image ? "none" : ["background", "none", "cinema"].includes(layoutRaw) ? layoutRaw : "center";
   hero.classList.add("is-" + layout);
-  if (layout === "center") {
+  if (layout === "cinema") {
+    // wide photo across the whole header; text sits on top of it
+    $("#hero-img").src = H.image;
+    $("#hero-img").alt = H.alt || SITE.name;
+    hero.prepend($("#hero-media"));
+    $("#hero-bg").remove();
+  } else if (layout === "center") {
     $("#hero-img").src = H.image;
     $("#hero-img").alt = H.alt || SITE.name;
     $("#hero-bg").remove();
@@ -245,14 +260,43 @@
   }
 
   // Floating glass cards (they glide away from the mouse; see the animation loop)
-  $("#chips").innerHTML = (H.chips || []).slice(0, 4)
-    .map((c, i) => `<div class="chip glass" style="--n:${i}"><span class="chip-in"><b>${esc(c.title || "")}</b><span>${esc(c.sub || "")}</span><i class="chip-folder"></i></span></div>`)
+  // Small tool icons: ae, pr, ps, lr, camera, film, mic. Older cards with title/sub still work.
+  const TOOL = {
+    ae: ["Ae", "#1a0b3d", "#d291ff"], pr: ["Pr", "#00005b", "#9999ff"], ps: ["Ps", "#001e36", "#31a8ff"], lr: ["Lr", "#001e36", "#74b8ff"],
+    camera: '<svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/></svg>',
+    film: '<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="10" rx="1.5"/><path d="m4 9 15-4 .8 3M8.5 7.8 10 10M13.5 6.5 15 9"/></svg>',
+    mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21M8.5 21h7"/></svg>',
+  };
+  const toolHTML = (k) => {
+    const t = TOOL[String(k).toLowerCase()];
+    if (!t) return `<span class="tl txt">${esc(k)}</span>`;
+    return Array.isArray(t) ? `<span class="tl txt" style="--tb:${t[1]};--tc:${t[2]}">${t[0]}</span>` : `<span class="tl svg">${t}</span>`;
+  };
+  const VF = H.viewfinder || {};
+  if (layout === "cinema" && VF.show !== false) {
+    // Camera viewfinder over the photo: corner marks, REC + running timecode, camera specs
+    $("#chips").innerHTML = `<div class="vf" aria-hidden="true"><i class="vf-c a"></i><i class="vf-c b"></i><i class="vf-c c"></i><i class="vf-c d"></i>
+      <span class="vf-t a"><i class="rec"></i>${esc(VF.rec || "REC")}</span><span class="vf-t b" id="vf-tc">00:00:00:00</span>
+      <span class="vf-t c">${esc(VF.left || "")}</span><span class="vf-t d">${esc(VF.right || "")}</span></div>`;
+    const tc = $("#vf-tc"), t0 = performance.now();
+    let vfOn = true;
+    new IntersectionObserver(([en]) => (vfOn = en.isIntersecting)).observe(hero);
+    const p2 = (n) => String(n).padStart(2, "0");
+    setInterval(() => {
+      if (!vfOn || document.hidden) return;
+      const f = Math.floor((performance.now() - t0) / (1000 / 24));
+      tc.textContent = `${p2(Math.floor(f / 86400))}:${p2(Math.floor(f / 1440) % 60)}:${p2(Math.floor(f / 24) % 60)}:${p2(f % 24)}`;
+    }, 1000 / 24);
+  } else if (layout !== "cinema") $("#chips").innerHTML = (H.chips || []).slice(0, 4)
+    .map((c, i) => c.icon
+      ? `<div class="chip tool" style="--n:${i}" title="${esc(c.label || "")}" aria-label="${esc(c.label || c.icon)}"><span class="chip-in">${toolHTML(c.icon)}</span></div>`
+      : `<div class="chip glass" style="--n:${i}"><span class="chip-in"><b>${esc(c.title || "")}</b><span>${esc(c.sub || "")}</span><i class="chip-folder"></i></span></div>`)
     .join("");
   const chipList = $$(".chip").map((el) => ({ el, x: 0, y: 0, r: 0 }));
   const stageEl = $("#hero-stage");
 
   // Photo: hover opens it wider and in colour, leaving closes it (tap on phones)
-  const media = $("#hero-media");
+  const media = layout === "cinema" ? stageEl : $("#hero-media");
   if (media) {
     if (fine) {
       media.addEventListener("pointerenter", () => hero.classList.add("is-open"));
@@ -264,7 +308,7 @@
   if (!fine && $("#about-img")) $("#about-img").addEventListener("click", () => $("#about-img").classList.toggle("color"));
 
   // "Currently" panel: a word that changes + a typed line
-  if (H.nowLabel) $("#now-label").textContent = H.nowLabel;
+  if (H.nowLabel && $("#now-label")) $("#now-label").textContent = H.nowLabel;
   const prompts = (H.prompts || []).map((p) => (typeof p === "string" ? { text: p } : p)).filter((p) => p && p.text);
   if (!prompts.length && SITE.tagline) prompts.push({ text: SITE.tagline, status: SITE.role });
   const typed = $("#typed"), ghost = $("#ghost"), statusEl = $("#now-word"), ptext = $("#prompt-text");
@@ -276,7 +320,7 @@
     void statusEl.offsetWidth;
     statusEl.classList.add("in");
   };
-  if (prompts.length) {
+  if (prompts.length && ptext && statusEl) {
     ghost.textContent = prompts[0].text;
     statusEl.textContent = prompts[0].status || "";
     new IntersectionObserver(([en]) => (promptVisible = en.isIntersecting)).observe($("#now"));
@@ -300,8 +344,8 @@
       }
     };
     ready.then(() => setTimeout(runPrompts, 1500));
-  } else {
-    $("#prompt-text").remove();
+  } else if (ptext) {
+    ptext.remove();
   }
 
   // Buttons: chat → contact, play → showreel (or work)
@@ -395,7 +439,7 @@
   let mqRows = [];
   let mqInView = false, mqHover = false;
   {
-    const big = (SITE.marquee && SITE.marquee.length ? SITE.marquee : [...disciplines, ...(SITE.services || []).map((s) => s.title)]).filter(Boolean);
+    const big = SITE.marquee === false ? [] : (SITE.marquee && SITE.marquee.length ? SITE.marquee : [...disciplines, ...(SITE.services || []).map((s) => s.title)]).filter(Boolean);
     const small = (SITE.marqueeLines || []).filter(Boolean);
     if (!big.length || !mq) { if (mq) mq.remove(); }
     else {
@@ -431,37 +475,56 @@
 
   if ($("#work")) {
     const grid = $("#grid");
-    const counts = {};
-    works.forEach((w) => { if (w.category) counts[w.category] = (counts[w.category] || 0) + 1; });
-    const categories = [SITE.filterAllLabel || "All", ...Object.keys(counts)];
-    const all = categories[0];
+    // Filters: Selected Work / All / Long-form / Short-form
+    const FL = SITE.filterLabels || {};
+    const isShort = (w) => (w.length ? String(w.length).toLowerCase() === "short" : w.format === "vertical");
+    const anySel = works.some((w) => w.selected != null);
+    const isSel = (w, i) => (anySel ? w.selected === true || /^(yes|true|\d+)$/i.test(String(w.selected || "").trim()) : i < 6);
+    // "1", "2"… = position inside Selected Work; "yes" keeps the normal order
+    const selRank = (w, i) => (/^\d+$/.test(String(w.selected || "").trim()) ? +w.selected : 1000 + i);
+    const groups = [
+      { id: "selected", label: FL.selected || "Selected Work", test: isSel },
+      { id: "all", label: SITE.filterAllLabel || "All", test: () => true },
+      { id: "long", label: FL.long || "Long-form", test: (w) => !isShort(w) },
+      { id: "short", label: FL.short || "Short-form", test: isShort },
+    ].map((g) => ({ ...g, n: works.filter(g.test).length })).filter((g) => g.n);
+    const keys = (w, i) => groups.filter((g) => g.test(w, i)).map((g) => g.id).join(" ");
+    let current = groups[0] ? groups[0].id : "all";
 
     grid.innerHTML = works
       .map((w, i) => `
-      <button class="card reveal ${w.format === "vertical" ? "vertical" : ""} ${ytId(w.youtube) || w.video ? "" : "missing"}" data-i="${i}" data-cat="${esc(w.category)}" aria-label="Play ${esc(w.title)}" style="--d:${(i % 4) * 90}ms" type="button">
+      <button class="card reveal ${w.format === "vertical" ? "vertical" : ""} ${ytId(w.youtube) || w.video ? "" : "missing"}" data-i="${i}" data-f="${keys(w, i)}" aria-label="Play ${esc(w.title)}" style="--d:${(i % 4) * 90}ms" type="button">
         <div class="thumb">
           <img class="cover" src="${esc(thumbOf(w))}" data-fb="${esc(thumbFallback(w))}" alt="" loading="lazy" draggable="false">
           <div class="pv-slot"></div>
           <div class="shade"></div>
           <div class="glare"></div>
           <div class="t-top"><span class="t-title">${esc(w.title)}</span><span class="t-sub">${esc(w.category || "")}</span></div>
-          <span class="t-mark">${esc(initials)}</span>
-          <span class="t-num">${pad(i + 1)}</span>
           <div class="play"><span></span></div>
         </div>
-        <div class="meta"><span>${esc(w.client || w.role || "")}</span><span>${esc(w.year || "")}</span></div>
       </button>`)
       .join("");
     const cards = $$(".card", grid);
 
     // Filters with a sliding pill
     const filters = $("#filters");
-    if (S.showFilters === false || categories.length < 3) {
+    const inF = (c) => c.dataset.f.split(" ").includes(current);
+    const more = document.createElement("div");
+    more.className = "work-more";
+    more.innerHTML = `<button type="button" class="btn ghost"><span>${esc(FL.viewAll || "View all work")}</span><b>${works.length}</b></button>`;
+    grid.after(more);
+    const syncMore = () => {
+      more.hidden = current !== "selected" || works.length <= (groups[0] || {}).n;
+      cards.forEach((c) => (c.style.order = current === "selected" ? selRank(works[+c.dataset.i], +c.dataset.i) : ""));
+    };
+    let applyFilter = (id) => { current = id; cards.forEach((c) => c.classList.toggle("hide", !inF(c))); syncMore(); };
+    if (S.showFilters === false || groups.length < 2) {
       filters.remove();
+      current = "all";
     } else {
       filters.innerHTML =
         '<span class="f-ind" aria-hidden="true"></span>' +
-        categories.map((c, i) => `<button type="button" class="${i === 0 ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}<sup>${i === 0 ? works.length : counts[c]}</sup></button>`).join("");
+        groups.map((g) => `<button type="button" class="${g.id === current ? "active" : ""}" data-f="${g.id}">${esc(g.label)}</button>`).join("");
       const ind = $(".f-ind", filters);
       moveInd = () => {
         const b = $("button.active", filters);
@@ -472,18 +535,19 @@
       };
       moveInd();
       let fT;
-      filters.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
+      const pick = (id) => {
+        const b = $(`button[data-f="${id}"]`, filters);
         if (!b || b.classList.contains("active")) return;
         $$("button", filters).forEach((x) => x.classList.toggle("active", x === b));
         moveInd();
-        const cat = b.dataset.cat;
+        current = id;
+        syncMore();
         clearTimeout(fT);
         grid.classList.add("fading");
         fT = setTimeout(() => {
           let n = 0;
           cards.forEach((c) => {
-            const hide = cat !== all && c.dataset.cat !== cat;
+            const hide = !inF(c);
             c.classList.toggle("hide", hide);
             c.classList.remove("pop");
             if (!hide) { c.classList.add("in"); c.style.setProperty("--pd", Math.min(n++, 10) * 60 + "ms"); }
@@ -492,8 +556,16 @@
           cards.forEach((c) => { if (!c.classList.contains("hide")) c.classList.add("pop"); });
           grid.classList.remove("fading");
         }, 280);
+      };
+      applyFilter = pick;
+      filters.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (b) pick(b.dataset.f);
       });
     }
+    cards.forEach((c) => c.classList.toggle("hide", !inF(c)));
+    syncMore();
+    $("button", more).addEventListener("click", () => applyFilter("all"));
 
     grid.addEventListener("click", (e) => {
       const c = e.target.closest(".card");
@@ -555,7 +627,8 @@
               playerVars: ytVars({ autoplay: 1, mute: 1, loop: 1, playlist: id }),
               events: {
                 onReady: (e) => { if (cur.dead) return; e.target.mute(); e.target.playVideo(); },
-                onStateChange: (e) => { if (e.data === 1 && !cur.dead) card.classList.add("live"); },
+                // wait until YouTube's own start-up buttons have faded before showing the video
+                onStateChange: (e) => { if (e.data === 1 && !cur.dead && !cur.shown) { cur.shown = 1; setTimeout(() => { if (!cur.dead) card.classList.add("live"); }, 3200); } },
               },
             });
           }).catch(() => {});
@@ -629,6 +702,17 @@
       const b = e.target.closest("button");
       if (b) show($$("button", barsBox).indexOf(b));
     });
+    // swipe left / right (finger or mouse drag) to change the photo
+    let sx = null, sy = 0;
+    box.style.touchAction = "pan-y";
+    box.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; });
+    box.addEventListener("pointerup", (e) => {
+      if (sx == null || slides.length < 2) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) show(cur + (dx < 0 ? 1 : -1));
+    });
+    box.addEventListener("pointercancel", () => (sx = null));
     const vis = $("#about-visual");
     if (fine && !reduced) {
       vis.addEventListener("pointermove", (e) => {
@@ -639,7 +723,7 @@
       vis.addEventListener("pointerleave", () => { vis.style.setProperty("--px", 0); vis.style.setProperty("--py", 0); });
     }
     const badge = $("#about-badge");
-    if (SITE.availability || SITE.role) {
+    if (SITE.aboutBadge !== false && (SITE.availability || SITE.role)) {
       badge.innerHTML = `<b>${SITE.availability ? '<i class="dot"></i>' : ""}${esc(SITE.availability || SITE.role)}</b><span>${esc(SITE.availability ? SITE.role : SITE.disciplines || "")}</span>`;
     } else badge.remove();
 
@@ -879,6 +963,7 @@
     const id = ytId(w.youtube), file = w.video ? videoUrl(w.video) : "";
     const cover = thumbOf(w);
     wrap.classList.add("paused", "loading");
+    if (id) wrap.classList.add("yt");
     wrap.innerHTML = `
       <div class="p-stage"><div class="p-slot"></div></div>
       ${cover ? `<img class="p-cover" src="${esc(cover)}" alt="" draggable="false">` : ""}
@@ -1052,11 +1137,23 @@
     $("#modal-size-label").textContent = bigMode ? "Show details" : "Expand video";
   };
   let lastFocus = null;
+  // "Behind the work": heading + text + optional picture per block; empty blocks are skipped
+  const breakdownHTML = (w) => {
+    const list = (w.breakdown || []).filter((b) => b && ((b.text || "").trim() || (b.image || "").trim()));
+    if (!list.length) return "";
+    return `<section class="bd"><h4 class="bd-head">${esc(SITE.breakdownLabel || "Behind the work")}</h4>${list.map((b, i) => `
+      <article class="bd-item">
+        ${b.image ? `<img src="${esc(b.image)}" alt="${esc(b.title || "")}" loading="lazy" draggable="false" onerror="this.remove()">` : ""}
+        <span class="bd-n">${pad(i + 1)}</span>
+        ${b.title ? `<h5>${esc(b.title)}</h5>` : ""}
+        ${b.text ? `<p>${esc(b.text)}</p>` : ""}
+      </article>`).join("")}</section>`;
+  };
   function openModal(w) {
     if (active) { active.destroy(); active = null; }
     lastFocus = document.activeElement;
     const vertical = w.format === "vertical";
-    const rows = [["Client", w.client], ["Role", w.role], ["Year", w.year], ["Type", w.category]]
+    const rows = [["Client", w.client], ["Role", w.role]]
       .filter((r) => r[1])
       .map((r) => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`)
       .join("");
@@ -1069,6 +1166,7 @@
         ${w.description ? `<p>${esc(w.description)}</p>` : ""}
         ${rows ? `<dl class="details">${rows}</dl>` : ""}
         ${(w.tools || []).length ? `<div class="tags">${w.tools.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+        ${breakdownHTML(w)}
       </div>`;
     modal.classList.add("open");
     modalOpen = true;
@@ -1274,10 +1372,6 @@
       const prog = clamp(y / maxScroll, 0, 1);
       if (Math.abs(prog - lastProg) > 0.0005) { progress.style.transform = `scaleX(${prog.toFixed(4)})`; lastProg = prog; }
       nav.classList.toggle("scrolled", y > 30);
-      if (!modalOpen) {
-        if (dy > 3 && y > 240) nav.classList.add("hidden");
-        else if (dy < -3 || y < 240) nav.classList.remove("hidden");
-      }
       // the menu turns dark on light sections and light on dark sections
       const probe = y + 36;
       for (const s of themed) {

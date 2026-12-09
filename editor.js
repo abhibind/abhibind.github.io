@@ -16,7 +16,7 @@
   const getPath = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
   const root = document.documentElement;
 
-  const K_DRAFT = "pf-edit-draft", K_GH = "pf-edit-github", K_SCROLL = "pf-edit-scroll", K_HINT = "pf-edit-hint";
+  const K_DRAFT = "pf-edit-draft", K_GH = "pf-edit-github", K_SCROLL = "pf-edit-scroll", K_HINT = "pf-edit-hint", K_FLASH = "pf-edit-flash";
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
@@ -37,7 +37,7 @@
     const start = /\bSITE\s*=\s*\{/.exec(src);
     if (!start) throw new Error("content.js does not contain SITE = { ... }");
     let i = start.index + start[0].length - 1;
-    const map = new Map(), order = [];
+    const map = new Map(), order = [], arrays = new Map();
     const fail = (what) => new Error(`content.js looks broken near character ${i} (${what}).`);
     const ws = () => {
       for (;;) {
@@ -102,12 +102,16 @@
         }
       }
       if (c === "[") {
+        const arr = { items: [] };
+        arrays.set(path, arr);
         i++;
         let n = 0;
         for (;;) {
           ws();
           if (src[i] === "]") { i++; return; }
+          const from = i;
           value(path + "." + n++);
+          arr.items.push({ start: from, end: i });
           ws();
           if (src[i] === ",") { i++; continue; }
           if (src[i] === "]") { i++; return; }
@@ -121,7 +125,32 @@
       i += m[0].length;
     };
     value("");
-    return { src, map, order };
+    return { src, map, order, arrays };
+  }
+
+  // Move, copy or delete one item of a list (a video, a service, a paragraph…)
+  function restructure(src, op, arrPath, idx) {
+    const A = parseSource(src).arrays.get(arrPath);
+    const it = A && A.items[idx];
+    if (!it) throw new Error("Could not find that item. Refresh the page and try again.");
+    let out;
+    if (op === "dup") {
+      const ls = src.lastIndexOf("\n", it.start) + 1, before = src.slice(ls, it.start);
+      const sep = before.trim() ? ", " : ",\n" + /^[ \t]*/.exec(before)[0];
+      out = src.slice(0, it.end) + sep + src.slice(it.start, it.end) + src.slice(it.end);
+    } else if (op === "del") {
+      if (A.items.length < 2) throw new Error("This is the last one, so it can't be deleted. Change its text instead.");
+      const next = A.items[idx + 1], prev = A.items[idx - 1];
+      out = next ? src.slice(0, it.start) + src.slice(next.start) : src.slice(0, prev.end) + src.slice(it.end);
+    } else {
+      const o = A.items[op === "up" ? idx - 1 : idx + 1];
+      if (!o) return src;
+      const [a, b] = it.start < o.start ? [it, o] : [o, it];
+      out = src.slice(0, a.start) + src.slice(b.start, b.end) + src.slice(a.end, b.start) + src.slice(a.start, a.end) + src.slice(b.end);
+    }
+    parseSource(out);
+    new Function(out + "\n;return SITE;")(); // safety: the new file must still run
+    return out;
   }
 
   // Swap only the changed text inside the original file
@@ -149,7 +178,8 @@
   /* ---------------------------------------------------------------
      2. Draft: your unpublished changes, kept in this browser only
      --------------------------------------------------------------- */
-  let base = null; // the content.js the site is running on
+  let base = null; // the content.js the site is running on (your draft copy, if you added/removed items)
+  let liveSrc = "";
   let draft = store.get(K_DRAFT);
   if (!draft || typeof draft.changes !== "object") draft = { changes: {}, published: {} };
   if (!draft.published) draft.published = {};
@@ -161,8 +191,28 @@
     else draft.changes[p] = v;
     if (draft.published[p] !== draft.changes[p]) delete draft.published[p];
   };
-  const unpublished = () => Object.keys(draft.changes).filter((p) => draft.published[p] !== draft.changes[p]);
-  const waitingLive = () => Object.keys(draft.changes).filter((p) => draft.published[p] === draft.changes[p]);
+  const srcPending = () => !!(draft.src && !draft.srcPublished);
+  const unpublished = () => Object.keys(draft.changes).filter((p) => draft.published[p] !== draft.changes[p]).concat(srcPending() ? ["(items)"] : []);
+  const waitingLive = () => Object.keys(draft.changes).filter((p) => draft.published[p] === draft.changes[p]).concat(draft.src && draft.srcPublished ? ["(items)"] : []);
+  const hasWork = () => Object.keys(draft.changes).length > 0 || srcPending();
+
+  function structure(op, itemPath) {
+    const k = itemPath.lastIndexOf("."), arr = itemPath.slice(0, k), idx = +itemPath.slice(k + 1);
+    try {
+      const baked = patchSource(base.src, draft.changes).text;
+      const out = restructure(baked, op, arr, idx);
+      if (!draft.src) draft.origin = liveSrc;
+      draft.src = out;
+      draft.srcPublished = false;
+      draft.changes = {};
+      draft.published = {};
+      saveDraft();
+      try { sessionStorage.setItem(K_FLASH, { dup: "Copy added below. Click it to change its text.", del: "Deleted.", up: "Moved.", down: "Moved." }[op]); } catch (e) {}
+      reloadKeepScroll();
+    } catch (err) {
+      notice("Could not change that", esc(err.message));
+    }
+  }
 
   /* ---------------------------------------------------------------
      3. GitHub connection (your key is stored only in this browser)
@@ -202,18 +252,31 @@
     return g;
   }
 
-  async function publish() {
+  async function publish(force) {
     if (!gh) { openSignIn(true); return; }
-    if (!Object.keys(draft.changes).length) { toast("Nothing to publish yet. Click any text to change it."); return; }
+    if (!hasWork()) { toast("Nothing to publish yet. Click any text to change it."); return; }
     busy(true, "Publishing…");
+    let whole = null;
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
         const r = await fetch(`${fileUrl(gh)}?ref=${encodeURIComponent(gh.branch)}`, { headers: ghHeaders(gh.token), cache: "no-store" });
         if (r.status === 401) throw Object.assign(new Error("Your GitHub key has expired or was deleted. Sign in again."), { relogin: true });
         if (!r.ok) throw new Error(`Could not read ${gh.path} from GitHub (${r.status}).`);
         const file = await r.json();
-        const res = patchSource(b64decode(file.content), draft.changes);
-        if (!res.count) break; // GitHub already has these words
+        const remote = b64decode(file.content);
+        let res;
+        if (draft.src) {
+          // you added, moved or deleted items: the whole file is replaced with your version
+          if (!force && remote !== draft.origin && remote !== draft.src) {
+            busy(false);
+            notice("content.js changed on GitHub", "It was changed somewhere else after you started (another device or an upload). Publishing replaces it with the version you see here.",
+              '<button type="button" data-close>Cancel</button><button type="button" class="pfe-primary" data-force>Publish anyway</button>');
+            return;
+          }
+          whole = patchSource(draft.src, draft.changes).text;
+          res = { text: whole, count: whole === remote ? 0 : 1 };
+        } else res = patchSource(remote, draft.changes);
+        if (!res.count) break; // GitHub already has this
         const put = await fetch(fileUrl(gh), {
           method: "PUT",
           headers: { ...ghHeaders(gh.token), "Content-Type": "application/json" },
@@ -225,7 +288,12 @@
         if (!put.ok) throw new Error(`GitHub did not save the file (${put.status}).`);
         break;
       }
-      Object.keys(draft.changes).forEach((p) => (draft.published[p] = draft.changes[p]));
+      if (draft.src) {
+        draft.src = draft.origin = whole || patchSource(draft.src, draft.changes).text;
+        draft.srcPublished = true;
+        draft.changes = {};
+        draft.published = {};
+      } else Object.keys(draft.changes).forEach((p) => (draft.published[p] = draft.changes[p]));
       saveDraft();
       refreshBar();
       notice("Published", "Your changes are saved on GitHub. The live website updates in 1–2 minutes (sometimes up to 10). Until then this browser keeps showing your new text.");
@@ -238,7 +306,7 @@
   }
 
   function download() {
-    if (!Object.keys(draft.changes).length) { toast("No changes yet. Click any text to change it."); return; }
+    if (!hasWork()) { toast("No changes yet. Click any text to change it."); return; }
     try {
       const res = patchSource(base.src, draft.changes);
       const url = URL.createObjectURL(new Blob([res.text], { type: "text/javascript;charset=utf-8" }));
@@ -262,14 +330,15 @@
     name: "Your name", role: "Role", disciplines: "Disciplines (separate with ·)", tagline: "Intro line", email: "Email",
     availability: "Availability line", showreel: "Showreel video (YouTube link or ID)", showreelThumbnail: "Showreel cover image link",
     showreelFormat: "Showreel format (horizontal / vertical)", videoFolder: "Video folder", hero: "Header", image: "Photo link",
-    alt: "Photo description", layout: "Photo layout (center / background / none)", year: "Year", label: "Label", chips: "Floating card",
+    alt: "Photo description", layout: "Photo layout (center / background / none)", year: "Year", label: "Label", chips: "Floating card", icon: "Icon (ae, pr, ps, lr, camera, film, mic)",
     title: "Title", sub: "Small line", nowLabel: "Panel label", prompts: "Line", status: "Big word", text: "Text",
     heroButtons: "Buttons", primary: "Main button", talk: "Talk button", marquee: "Big word", marqueeLines: "Small line",
     sections: "Sections", work: "Work", about: "About", services: "Service", contact: "Contact", nav: "Menu word", subtitle: "Small line",
     filterAllLabel: "First filter button", images: "Photo link", imageAlt: "Photo description", heading: "Heading",
     paragraphs: "Paragraph", stats: "Number", value: "Number", category: "Category", client: "Client", format: "Format (horizontal / vertical)",
     youtube: "YouTube link or ID", video: "Video file", thumbnail: "Cover image link (empty = YouTube cover)", description: "Description",
-    tools: "Tag", formEndpoint: "Form link (Formspree)", headingLine1: "Heading line 1", headingLine2: "Heading line 2 (italic)",
+    tools: "Tag", length: "Length (long / short)", selected: "Selected Work position (1, 2, 3… or no)", breakdown: "Breakdown block",
+    filterLabels: "Filter buttons", viewAll: "View all button", breakdownLabel: "Breakdown heading", formEndpoint: "Form link (Formspree)", headingLine1: "Heading line 1", headingLine2: "Heading line 2 (italic)",
     labels: "Form", message: "Message box", button: "Send button", copyLabel: "Copy button", copiedLabel: "After copying",
     sending: "While sending", success: "Message sent", error: "Error message", social: "Social link", url: "Link",
     footerText: "Footer text (empty = automatic © year name)", theme: "Theme", settings: "Settings", photoStyle: "Photo style (bw / color)",
@@ -281,7 +350,7 @@
   const GROUP = {
     name: "Basic info", role: "Basic info", disciplines: "Basic info", tagline: "Basic info", email: "Basic info", availability: "Basic info",
     showreel: "Basic info", showreelThumbnail: "Basic info", showreelFormat: "Basic info", hero: "Header", heroButtons: "Header buttons",
-    marquee: "Moving band", marqueeLines: "Moving band", sections: "Section titles", filterAllLabel: "Section titles", about: "About",
+    marquee: "Moving band", marqueeLines: "Moving band", sections: "Section titles", filterAllLabel: "Section titles", filterLabels: "Section titles", breakdownLabel: "Section titles", about: "About",
     stats: "About numbers", services: "Services", works: "Videos", contact: "Contact", formEndpoint: "Contact", social: "Social links",
     footerText: "Footer",
   };
@@ -349,11 +418,8 @@
       const s = $("#" + k);
       if (s) add($(".section-head", s), "Section heading", under(`sections.${k}`));
     });
-    $$("#filters button").forEach((b, i) => {
-      if (i === 0) { add(b, "Filter button", one("filterAllLabel")); return; }
-      const paths = base.order.filter((p) => /^works\.\d+\.category$/.test(p) && getPath(SITE, p) === b.dataset.cat);
-      if (paths.length) add(b, "Category", [{ label: "Category name (changes it on every video in this category)", paths }]);
-    });
+    $$("#filters button").forEach((b) => add(b, "Filter button", one(b.dataset.f === "all" ? "filterAllLabel" : `filterLabels.${b.dataset.f}`)));
+    add($(".work-more .btn"), "View all button", one("filterLabels.viewAll"), $(".work-more .btn span"));
     const shown = (SITE.works || []).map((w, i) => [w, i]).filter(([w]) => w && !w.hidden).map(([, i]) => i);
     $$("#grid .card").forEach((c) => {
       const real = shown[+c.dataset.i];
@@ -443,7 +509,10 @@
     if (first) first.focus();
   }
   const closeModal = () => { modalBox.hidden = true; modalBox.innerHTML = ""; };
-  modalBox.addEventListener("click", (e) => { if (e.target === modalBox || e.target.closest("[data-close]")) closeModal(); });
+  modalBox.addEventListener("click", (e) => {
+    if (e.target.closest("[data-force]")) { closeModal(); publish(true); }
+    else if (e.target === modalBox || e.target.closest("[data-close]")) closeModal();
+  });
 
   // Sign-in card
   function openSignIn(thenPublish) {
@@ -512,7 +581,7 @@
     else if (a === "signout") { store.del(K_GH); gh = null; refreshBar(); toast("GitHub key removed from this browser."); if (!isLocal) location.reload(); }
     else if (a === "exit") { const u = new URL(location.href); u.searchParams.delete("edit"); location.href = u.toString(); }
     else if (a === "discard") {
-      if (!Object.keys(draft.changes).length) { menu.hidden = true; toast("There are no changes to discard."); return; }
+      if (!hasWork()) { menu.hidden = true; toast("There are no changes to discard."); return; }
       if (!discardArmed) { discardArmed = true; b.textContent = "Click again to discard"; return; }
       draft = { changes: {}, published: {} };
       saveDraft();
@@ -555,13 +624,124 @@
   // stop the form being sent while editing
   document.addEventListener("submit", (e) => { if (editOn && unlocked && !e.target.closest(".pfe-ui")) e.preventDefault(); }, true);
 
+  /* ---------- List items: move / copy / delete, and picture upload ---------- */
+  const isNum = (s) => /^\d+$/.test(s);
+  // the object a field belongs to inside a list ("works.3" for works.3.title)
+  const objItem = (p) => {
+    const parts = p.split(".");
+    for (let k = parts.length - 2; k >= 0; k--) { // the closest one ("works.3.breakdown.1" before "works.3")
+      if (!isNum(parts[k])) continue;
+      const v = getPath(SITE, parts.slice(0, k + 1).join("."));
+      if (v && typeof v === "object" && !Array.isArray(v)) return parts.slice(0, k + 1).join(".");
+    }
+    return null;
+  };
+  // a plain text item of a list ("about.paragraphs.2", "works.3.tools.0")
+  const strItem = (p) => (isNum(p.split(".").pop()) && typeof getPath(SITE, p) === "string" ? p : null);
+  const opsHTML = (item, small) => {
+    const k = item.lastIndexOf("."), i = +item.slice(k + 1), list = getPath(SITE, item.slice(0, k)) || [];
+    return `<span class="pfe-ops" data-item="${esc(item)}">
+      <button type="button" data-op="up" title="Move earlier" aria-label="Move earlier" ${i ? "" : "disabled"}>↑</button>
+      <button type="button" data-op="down" title="Move later" aria-label="Move later" ${i < list.length - 1 ? "" : "disabled"}>↓</button>
+      <button type="button" data-op="dup" title="Add a copy below">${small ? "+" : "+ Add copy"}</button>
+      <button type="button" data-op="del" title="Delete" class="pfe-del" ${list.length > 1 ? "" : "disabled"}>${small ? "✕" : "Delete"}</button></span>`;
+  };
+  const itemName = (item) => {
+    const parts = item.split("."), n = +parts.pop(), arr = parts.join(".");
+    const word = /\.breakdown$/.test(arr) ? "Breakdown block" : { works: "Video", services: "Service", stats: "Number", social: "Social link", "hero.chips": "Floating card", marqueeLines: "Line" }[arr] || human(parts[parts.length - 1]);
+    return `${word} ${n + 1}`;
+  };
+  const IMG = /(^|\.)(image|thumbnail|showreelThumbnail)$|^about\.images\.\d+$/;
+
   const fieldHTML = (f, i) => {
     const v = current(f.paths[0]);
     const changed = f.paths.some((p) => p in draft.changes);
+    const one = f.paths.length === 1 ? f.paths[0] : null;
+    const si = one && strItem(one);
     return `<div class="pfe-field${changed ? " changed" : ""}" data-f="${i}">
-      <label><span>${esc(f.label)}</span><button type="button" class="pfe-reset" title="Back to the published text" ${changed ? "" : "hidden"}>Undo</button></label>
+      <label><span>${esc(f.label)}</span><button type="button" class="pfe-reset" title="Back to the published text" ${changed ? "" : "hidden"}>Undo</button>
+      ${one && IMG.test(one) ? '<button type="button" class="pfe-up" title="Upload a picture from your device">Upload</button>' : ""}${si ? opsHTML(si, true) : ""}</label>
       <textarea rows="1" spellcheck="true">${esc(v)}</textarea></div>`;
   };
+  // fields grouped by list item, each group with its own Move / Copy / Delete buttons
+  function fieldsHTML(fields, startAt = 0) {
+    let html = "", cur = null;
+    fields.forEach((f, i) => {
+      const it = f.paths.length === 1 ? objItem(f.paths[0]) : null;
+      if (it !== cur) {
+        if (cur) html += "</div>";
+        cur = it;
+        if (it) html += `<div class="pfe-grp"><div class="pfe-item"><b>${esc(itemName(it))}</b>${opsHTML(it)}</div>`;
+      }
+      html += fieldHTML(f, startAt + i);
+    });
+    return html + (cur ? "</div>" : "");
+  }
+
+  let delArmed = null;
+  function itemClick(e, box, fields) {
+    const b = e.target.closest("[data-op]");
+    if (!b) return false;
+    e.preventDefault();
+    const item = b.closest("[data-item]").dataset.item, op = b.dataset.op;
+    if (op === "del" && delArmed !== b) {
+      if (delArmed) delArmed.textContent = delArmed.dataset.t;
+      delArmed = b;
+      b.dataset.t = b.textContent;
+      b.textContent = "Sure?";
+      return true;
+    }
+    readFields(box, fields);
+    saveDraft();
+    structure(op, item);
+    return true;
+  }
+
+  async function uploadClick(e, box, fields) {
+    const b = e.target.closest(".pfe-up");
+    if (!b) return false;
+    e.preventDefault();
+    if (!gh) {
+      notice("Upload a picture", 'To upload from here, connect GitHub first (••• → GitHub settings).<br><br>Or copy the picture into your <b>images</b> folder, upload it to GitHub, and type its name here, like <b>images/cover.jpg</b>.');
+      return true;
+    }
+    const pick = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
+    pick.addEventListener("change", async () => {
+      const file = pick.files[0];
+      if (!file) return;
+      if (file.size > 15e6) { notice("Picture too large", "Please use a picture under 15 MB (1–3 MB is best for a fast site)."); return; }
+      const field = b.closest(".pfe-field"), ta = $("textarea", field);
+      b.disabled = true;
+      b.textContent = "Uploading…";
+      try {
+        const ext = ((/\.([a-z0-9]+)$/i.exec(file.name) || [])[1] || "jpg").toLowerCase();
+        const stem = file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "picture";
+        const name = `images/${stem}-${Date.now().toString(36)}.${ext}`;
+        const dir = gh.path.includes("/") ? gh.path.replace(/[^/]+$/, "") : "";
+        const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(file); });
+        const url = `https://api.github.com/repos/${gh.repo}/contents/${(dir + name).split("/").map(encodeURIComponent).join("/")}`;
+        const put = await fetch(url, { method: "PUT", headers: { ...ghHeaders(gh.token), "Content-Type": "application/json" }, body: JSON.stringify({ message: `Add picture ${name}`, content: data, branch: gh.branch }) });
+        if (put.status === 401) throw new Error("Your GitHub key has expired. Sign in again (••• → GitHub settings).");
+        if (!put.ok) throw new Error(`GitHub did not save the picture (${put.status}).`);
+        ta.value = name;
+        grow(ta);
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+        field.classList.add("changed");
+        $(".pfe-reset", field).hidden = false;
+        readFields(box, fields);
+        saveDraft();
+        refreshBar();
+        toast("Picture uploaded. Press Publish; it shows on the live site in 1–2 minutes.");
+      } catch (err) {
+        notice("Upload failed", esc(err.message || "Something went wrong."));
+      } finally {
+        b.disabled = false;
+        b.textContent = "Upload";
+      }
+    });
+    pick.click();
+    return true;
+  }
   const grow = (ta) => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + "px"; };
 
   let popTarget = null, popBefore = null;
@@ -573,7 +753,7 @@
     t.fields.forEach((f) => f.paths.forEach((p) => (popBefore[p] = p in draft.changes ? draft.changes[p] : undefined)));
     pop.innerHTML = `
       <div class="pfe-pop-head"><b>${esc(t.title)}</b><button type="button" class="pfe-x" data-p="cancel" aria-label="Close">✕</button></div>
-      <div class="pfe-fields">${t.fields.map(fieldHTML).join("")}</div>
+      <div class="pfe-fields">${fieldsHTML(t.fields)}</div>
       <div class="pfe-actions"><button type="button" data-p="cancel">Cancel</button><button type="button" class="pfe-primary" data-p="done">Done</button></div>`;
     pop.hidden = false;
     placePop(t.el);
@@ -619,6 +799,10 @@
     if (needsReload) reloadKeepScroll();
   }
   pop.addEventListener("click", (e) => {
+    if (popTarget && (itemClick(e, pop, popTarget.fields) || e.target.closest(".pfe-up"))) {
+      if (e.target.closest(".pfe-up")) uploadClick(e, pop, popTarget.fields);
+      return;
+    }
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.p === "done") closePop(true);
@@ -670,7 +854,9 @@
     });
     let n = 0;
     const block = (name, list, open) => {
-      const html = list.map((f) => { drawerFields.push(f); return fieldHTML(f, n++); }).join("");
+      const html = fieldsHTML(list, n);
+      list.forEach((f) => drawerFields.push(f));
+      n += list.length;
       return `<details class="pfe-group"${open ? " open" : ""}><summary>${esc(name)}<small>${list.length}</small></summary>${html}</details>`;
     };
     drawer.innerHTML = `
@@ -722,6 +908,8 @@
   });
   drawer.addEventListener("click", (e) => {
     if (e.target.closest('[data-d="close"]')) { closeDrawer(); return; }
+    if (itemClick(e, drawer, drawerFields)) return;
+    if (e.target.closest(".pfe-up")) { uploadClick(e, drawer, drawerFields); return; }
     const b = e.target.closest(".pfe-reset");
     if (!b) return;
     const box = b.closest(".pfe-field"), f = drawerFields[+box.dataset.f], ta = $("textarea", box);
@@ -776,7 +964,13 @@
     try {
       const r = await fetch("content.js", { cache: "no-store" });
       if (!r.ok) throw new Error("content.js could not be loaded (" + r.status + ").");
-      base = parseSource(await r.text());
+      liveSrc = await r.text();
+      if (draft.src) {
+        let ok = draft.src !== liveSrc; // the live site has caught up → the copy is no longer needed
+        try { if (ok) parseSource(draft.src); } catch (e) { ok = false; }
+        if (!ok) { delete draft.src; delete draft.origin; delete draft.srcPublished; }
+      }
+      base = parseSource(draft.src || liveSrc);
     } catch (err) {
       const msg = location.protocol === "file:" ? "Edit mode needs the site to run from a web address (GitHub Pages or a local server), not from a file." : err.message;
       bar.innerHTML = `<span class="pfe-brand"><i></i>Edit mode</span><span class="pfe-count">${esc(msg)}</span>`;
@@ -795,6 +989,7 @@
 
     let y = null;
     try { y = sessionStorage.getItem(K_SCROLL); sessionStorage.removeItem(K_SCROLL); } catch (e) {}
+    try { const f = sessionStorage.getItem(K_FLASH); sessionStorage.removeItem(K_FLASH); if (f) setTimeout(() => toast(f), 300); } catch (e) {}
     if (y != null) {
       const go = () => window.scrollTo({ top: +y, behavior: "instant" });
       go();

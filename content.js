@@ -224,7 +224,7 @@ const SITE = {
        role         your role on it
        format       "horizontal" (16:9)  or  "vertical" (9:16)
        length       "long" = Long-form filter,  "short" = Short-form filter
-       selected     "yes" = shown under "Selected Work" (the first view),  "no" = only in All
+       selected     a number ("1", "2"…) = shown under "Selected Work" in that order,  "no" = only in All
        breakdown    blocks shown under the video: a small heading, text and an
                     optional picture (what you did, the challenges…). Empty blocks
                     are hidden. Add as many as you like (copy a { } line).
@@ -252,69 +252,12 @@ const SITE = {
       role: "Director, Cinematographer, Editor",
       format: "horizontal",
       length: "long",
-      selected: "yes",
+      selected: "1",
       youtube: "wXz7uEpQGME",
       thumbnail: "",
       description:
         "It's a short film about a young man who must choose between his dream of becoming a cricketer and his family responsibilities. It’s a story about dreams, and the sacrifices we make in life.",
       tools: ["Sound Design", "Visual Storytelling", "Colour Grading"],
-      breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
-      ],
-    },
-    {
-      title: "Legends Of Cibop",
-      category: "Performance",
-      year: "2026",
-      client: "Imarticus Learning",
-      role: "Director, Editor",
-      format: "horizontal",
-      length: "long",
-      selected: "yes",
-      youtube: "oEboJQ78XC0",
-      thumbnail: "",
-      description:
-        "A brand launch film built on ISFB's brand guidelines, with dynamic motion graphics and an AI-generated classroom to overcome production limitations.",
-      tools: ["Brand Film", "Motion Graphics", "GenAI"],
-      breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
-      ],
-    },
-    {
-      title: "ISFB Campus Walkthrough",
-      category: "Brand",
-      year: "2026",
-      client: "Imarticus School of Finance & Business ",
-      role: "Director, Editor",
-      format: "horizontal",
-      length: "long",
-      selected: "no",
-      youtube: "h3xiFr350_8",
-      thumbnail: "",
-      description:
-        "A narrative documentary following a student's journey, with emotional storytelling, GenAI scenes, colour grading, SFX and AI narration.",
-      tools: ["Documentary", "GenAI", "Sound Design"],
-      breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
-      ],
-    },
-    {
-      title: "Full Roadmap: Investment Banking as a Fresher",
-      category: "Social",
-      year: "2026",
-      client: "Imarticus Learning",
-      role: "Editor, Motion Designer",
-      format: "horizontal",
-      length: "long",
-      selected: "yes",
-      youtube: "UrpRGbr3IWQ",
-      thumbnail: "",
-      description:
-        "An educational green-screen video with clean compositing, colour grading, motion graphics and GenAI-generated visuals.",
-      tools: ["Compositing", "Motion Graphics", "GenAI"],
       breakdown: [
         { title: "What I did", text: "", image: "" },
         { title: "The challenge", text: "", image: "" },
@@ -358,6 +301,63 @@ const SITE = {
         { title: "The challenge", text: "", image: "" },
       ],
     },
+    {
+      title: "Legends Of Cibop",
+      category: "Performance",
+      year: "2026",
+      client: "Imarticus Learning",
+      role: "Director, Editor",
+      format: "horizontal",
+      length: "long",
+      selected: "2",
+      youtube: "oEboJQ78XC0",
+      thumbnail: "",
+      description:
+        "A brand launch film built on ISFB's brand guidelines, with dynamic motion graphics and an AI-generated classroom to overcome production limitations.",
+      tools: ["Brand Film", "Motion Graphics", "GenAI"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "ISFB Campus Walkthrough",
+      category: "Brand",
+      year: "2026",
+      client: "Imarticus School of Finance & Business ",
+      role: "Director, Editor",
+      format: "horizontal",
+      length: "long",
+      selected: "3",
+      youtube: "h3xiFr350_8",
+      thumbnail: "",
+      description:
+        "A narrative documentary following a student's journey, with emotional storytelling, GenAI scenes, colour grading, SFX and AI narration.",
+      tools: ["Documentary", "GenAI", "Sound Design"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "Full Roadmap: Investment Banking as a Fresher",
+      category: "Social",
+      year: "2026",
+      client: "Imarticus Learning",
+      role: "Editor, Motion Designer",
+      format: "horizontal",
+      length: "long",
+      selected: "4",
+      youtube: "UrpRGbr3IWQ",
+      thumbnail: "",
+      description:
+        "An educational green-screen video with clean compositing, colour grading, motion graphics and GenAI-generated visuals.",
+      tools: ["Compositing", "Motion Graphics", "GenAI"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
 
     {
       title: "Why to Choose Artium Academy",
@@ -367,7 +367,7 @@ const SITE = {
       role: "Director, Cinematographer, Editor",
       format: "vertical",
       length: "short",
-      selected: "yes",
+      selected: "5",
       youtube: "-W-NiS5oqKU",
       thumbnail: "",
       description:
@@ -417,45 +417,6 @@ const SITE = {
       ],
     },
     {
-      title: "Get Hired Abroad With ACCA",
-      category: "Leadgen",
-      year: "2026",
-      client: "Imarticus",
-      role: "Editor",
-      format: "vertical",
-      length: "short",
-      selected: "yes",
-      youtube: "p6DAC4SOtA4",
-      thumbnail: "",
-      description:
-        "Explains Amazon's tracking and collaborative filtering using GenAI visuals and motion graphics.",
-      tools: ["GenAI", "Motion Graphics"],
-      breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
-      ],
-    },
-    {
-      title: "CFA Isn't That Tough",
-      category: "Podcast",
-      year: "2025",
-      client: "CFA Podcast",
-      role: "Editor",
-      format: "vertical",
-      length: "short",
-      selected: "yes",
-      youtube: "2jGMaoHA0Kg",
-      thumbnail:
-        "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/RajeshCFA.jpg",
-      description:
-        "A CFA podcast clip visualising exam levels and concepts using motion graphics, grading and SFX.",
-      tools: ["Motion Graphics", "SFX"],
-      breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
-      ],
-    },
-    {
       title: "Finance Career After Bcom",
       category: "Social",
       year: "2026",
@@ -463,7 +424,7 @@ const SITE = {
       role: "Editor",
       format: "vertical",
       length: "short",
-      selected: "yes",
+      selected: "8",
       youtube: "NuC9B7n501Y",
       thumbnail: "",
       description:
@@ -489,6 +450,45 @@ const SITE = {
       description:
         "A green-screen lead-gen ad where the speaker explains course details, visualised through motion graphics and sharp storytelling.",
       tools: ["Green Screen", "Motion Graphics"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "CFA Isn't That Tough",
+      category: "Podcast",
+      year: "2025",
+      client: "CFA Podcast",
+      role: "Editor",
+      format: "vertical",
+      length: "short",
+      selected: "7",
+      youtube: "2jGMaoHA0Kg",
+      thumbnail:
+        "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/RajeshCFA.jpg",
+      description:
+        "A CFA podcast clip visualising exam levels and concepts using motion graphics, grading and SFX.",
+      tools: ["Motion Graphics", "SFX"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "Get Hired Abroad With ACCA",
+      category: "Leadgen",
+      year: "2026",
+      client: "Imarticus",
+      role: "Editor",
+      format: "vertical",
+      length: "short",
+      selected: "6",
+      youtube: "p6DAC4SOtA4",
+      thumbnail: "",
+      description:
+        "Explains Amazon's tracking and collaborative filtering using GenAI visuals and motion graphics.",
+      tools: ["GenAI", "Motion Graphics"],
       breakdown: [
         { title: "What I did", text: "", image: "" },
         { title: "The challenge", text: "", image: "" },
