@@ -33,9 +33,10 @@ const SITE = {
   role: "Creative Director",                  // shown large under your name, and at the top of the header
   disciplines: "Direction · Cinematography · Editing",
   tagline:
-    "Filmmaker from Mumbai. I direct short films with my team at Cinetellex and lead productions from guru interviews in Rishikesh to live events, podcasts and brand films, with motion graphics and AI visuals built in, first idea to last cut.",
+    "I direct, shoot and edit films with a cinematic eye, turning simple ideas into stories that connect instantly.",
   email: "ak.rk.bind@gmail.com",
   availability: "Available for new projects", // small line with a glowing dot ("" = hide)
+  aboutBadge: false,                           // true = show the small card on the About photo
   showreel: "",                               // YouTube link/ID of your showreel (or an .mp4 file name), or "" to hide
   showreelThumbnail: "",                      // cover image for the showreel (optional)
   showreelFormat: "horizontal",               // "horizontal" or "vertical"
@@ -44,23 +45,26 @@ const SITE = {
 
   /* ------------------------------------------------------------------
      2. THEME  (colours + fonts)
-     The site alternates dark and light sections:
-       header, contact, footer = dark      about = dark grey
-       moving band, services   = white     work  = light (off-white)
+     All sections are dark, in slightly different shades:
+       header, contact, footer = dark      about    = dark grey
+       work                    = "light"   services = "white"
+     (the names "light" and "white" are kept; set them to a light colour
+      and textOnLight to a dark colour to get light sections back)
      Colours: any hex code, e.g. "#ffffff".
      Fonts: any Google Font name. Then paste its link in fontsUrl.
      ------------------------------------------------------------------ */
   theme: {
     dark: "#0b0b0b",          // near-black sections
     darkGrey: "#151515",      // dark grey section (About)
-    light: "#f4f3f0",         // off-white section (Work)
-    white: "#ffffff",         // white sections (moving band, Services)
+    light: "#111111",         // Work section
+    white: "#0e0e0e",         // Services section
     textOnDark: "#f2f1ee",    // text colour on dark sections
-    textOnLight: "#0d0d0d",   // text colour on light sections
-    serifFont: "Instrument Serif",     // your name, big numbers and the italic words
+    textOnLight: "#f2f1ee",   // text colour on the Work and Services sections
+    titleFont: "Syncopate",            // your name (header, loading screen, footer)
+    serifFont: "Instrument Serif",     // big numbers and the italic words
     sansFont: "Inter Tight",           // headings and all other text
     fontsUrl:
-      "https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap",
+      "https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=Syncopate:wght@400;700&display=swap",
   },
 
 
@@ -71,15 +75,16 @@ const SITE = {
     customCursor: true,          // glowing dot + ring cursor (desktop only)
     smoothScroll: false,         // true = extra-soft (delayed) mouse-wheel scrolling, false = normal scrolling
     intro: true,                 // short loading screen with your name (shown once per visit)
-    particles: true,             // small stars in the header that move away from the mouse
+    particles: false,            // small stars in the header that move away from the mouse
     grain: true,                 // film grain over the whole site
     mouseGlow: false,            // very soft light that follows the mouse
     tilt: true,                  // video cards tilt in 3D under the mouse
-    photoStyle: "bw",            // "bw" = black & white, full colour on hover (tap on phones), "color" = always colour
-    thumbsBlackAndWhite: true,   // true = video covers are B&W and turn colour on hover
+    photoStyle: "color",          // header photo: "bw" = black & white, full colour on hover (tap on phones), "color" = always colour
+    aboutPhotosInColour: true,   // true = About photos always in colour
+    thumbsBlackAndWhite: false,  // true = video covers are B&W and turn colour on hover
     nameOnTwoLines: false,       // true = name always on two lines (phones switch automatically when needed)
     countUpSeconds: 1.6,         // how long the numbers take to count up
-    showFilters: true,           // category filter buttons above the videos
+    showFilters: true,           // filter buttons above the videos (Selected Work / All / Long-form / Short-form)
     hoverPreview: true,          // video plays (muted) when the mouse is on its card (desktop)
     viewerStartsMuted: false,    // true = opened video starts muted
     skipSeconds: 10,             // how far the forward / back buttons jump
@@ -89,34 +94,36 @@ const SITE = {
 
   /* ------------------------------------------------------------------
      4. HEADER
-     layout: "center"     photo in the middle with floating cards around it
+     layout: "cinema"     wide photo across the whole header (best for landscape photos)
+             "center"     photo in the middle with floating cards around it
              "background" photo behind everything (faded)
              "none"       no photo
      ------------------------------------------------------------------ */
   hero: {
-    image:
-      "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/Shooting2.jpg",
+    image: "images/hero.webp",
     alt: "Abhishek Bind",
-    layout: "center",
+    layout: "cinema",
     opacity: 0.35,                         // only for "background": photo strength, 0 to 1
     year: "2026",                          // small "Year 2026." label ("" = hide)
-    label: "Portfolio",          // small label in the top row ("" = hide)
+    label: "Portfolio / Vol. 01",          // small label in the top row ("" = hide)
 
-    // Glass cards floating around the photo (they glide away from the mouse). Use 2 to 4.
+    // Camera viewfinder over the photo (only for layout "cinema"):
+    // corner marks, a blinking REC with a running timecode, and two small camera lines.
+    viewfinder: {
+      show: false,
+      rec: "REC",
+      left: "4K · 24 FPS",
+      right: "ƒ/1.8 · ISO 800",
+    },
+
+    // Only for layout "center": small tool icons floating around the photo. Use 2 to 4.
+    // icon: "ae" (After Effects), "pr" (Premiere Pro), "ps" (Photoshop), "lr" (Lightroom),
+    //       "camera", "film", "mic".   label: name shown when the mouse is on it.
     chips: [
-      { title: "Script",    sub: "Story & Text" },
-      { title: "Dynamics",  sub: "Camera" },
-      { title: "Emotions",  sub: "Character Mood" },
-      { title: "Voiceover", sub: "Sound & SFX" },
-    ],
-
-    // "Currently" panel on the right: the big word changes and the line is typed out.
-    nowLabel: "02 — Currently",
-    prompts: [
-      { status: "Directing",  text: "I decide how a story feels and where it goes. One clear idea in every frame." },
-      { status: "Cinematography",    text: "Camera, light and movement. Every frame has to earn its place." },
-      { status: "Editing",    text: "Cuts, colour and sound that keep people watching." },
-      { status: "Motion & AI", text: "Motion graphics, VFX and Gen AI video, used when they make the story better." },
+      { icon: "ae",     label: "After Effects" },
+      { icon: "pr",     label: "Premiere Pro" },
+      { icon: "camera", label: "Cinematography" },
+      { icon: "ps",     label: "Photoshop" },
     ],
   },
   heroButtons: {
@@ -131,7 +138,9 @@ const SITE = {
      marquee:      big words. [] = automatic (your disciplines + services)
      marqueeLines: small lines in the second row. [] = hide the row
      ------------------------------------------------------------------ */
-  marquee: ["Direction", "Cinematography", "Editing", "Colour", "Motion", "GenAI"],
+  // false = no moving band (Work comes right after the header).
+  // To bring it back: marquee: ["Direction", "Cinematography", "Editing", "Colour", "Motion", "GenAI"],
+  marquee: false,
   marqueeLines: [
     "Light shapes the story",
     "Cut on emotion",
@@ -154,7 +163,9 @@ const SITE = {
     services: { show: true, nav: "",        title: "What I do",     subtitle: "From idea to final grade" },
     contact:  { show: true, nav: "Contact", title: "Contact",       subtitle: "Let's work together" },
   },
-  filterAllLabel: "All",      // text of the first filter button
+  filterAllLabel: "All",      // text of the "All" filter button
+  filterLabels: { selected: "Selected Work", long: "Long-form", short: "Short-form", viewAll: "View all work" },
+  breakdownLabel: "Behind the work", // heading above the breakdown blocks in a video
 
 
   /* ------------------------------------------------------------------
@@ -175,15 +186,15 @@ const SITE = {
     imageAlt: "Portrait of Abhishek Bind",
     heading: "A filmmaker with a cinematic approach.",
     paragraphs: [
-      "I’m Abhishek Bind. I don’t see myself as someone who just makes videos. I’m there to make the content better than the brief I was given.",
-      "I take ownership and care about the small decisions, like the pause before a line, the light on a face or the one shot that says it all, because those are what people remember.   Whether it’s a brand story or a short film, my job is the same: find the simplest way to say it, and make it look and sound like it matters.",
+      "I am Abhishek Bind, a filmmaker who directs, shoots and edits content with a cinematic approach.",
+      "I create impactful visual stories for brands, creators and personal projects, supported by motion graphics, colour grading and modern AI tools, transforming simple ideas into films, reels and long-form videos that connect instantly with the audience.",
     ],
   },
 
   // Numbers that count up. Examples: "50+", "4+", "1.5K", "₹2M". Use [] for none.
   stats: [
-    { value: "200+", label: "Videos delivered" },
-    { value: "5+",  label: "Years of experience" },
+    { value: "50+", label: "Films delivered" },
+    { value: "4+",  label: "Years of experience" },
     { value: "20+", label: "Brands & creators" },
   ],
 
@@ -192,10 +203,10 @@ const SITE = {
      8. SERVICES  (copy a { } block to add one, delete a block to remove)
      ------------------------------------------------------------------ */
   services: [
-    { title: "Creative Direction", text: "I start with the idea, then write it, plan it and decide how it should look and feel." },
-    { title: "Cinematography",     text: "Lighting, framing and camera movement, built to serve the story." },
-    { title: "Editing & Post",     text: "Pacing, colour grading, motion graphics, VFX and sound design." },
-    { title: "GenAI Production",   text: "AI scenes, narration and visuals that overcome production limits." },
+    { title: "Creative Direction", text: "Concept, script, look and feel, shaping an idea into a clear visual language." },
+    { title: "Cinematography",     text: "Lighting, framing and camera work built to serve the story." },
+    { title: "Editing & Post",     text: "Pacing, colour grading, motion graphics, VFX, sound and SFX design." },
+    { title: "GenAI Production",   text: "AI-generated scenes, narration and visuals that overcome production limits." },
   ],
 
 
@@ -212,6 +223,11 @@ const SITE = {
        client       optional
        role         your role on it
        format       "horizontal" (16:9)  or  "vertical" (9:16)
+       length       "long" = Long-form filter,  "short" = Short-form filter
+       selected     "yes" = shown under "Selected Work" (the first view),  "no" = only in All
+       breakdown    blocks shown under the video: a small heading, text and an
+                    optional picture (what you did, the challenges…). Empty blocks
+                    are hidden. Add as many as you like (copy a { } line).
        youtube      YouTube link OR the 11-letter video ID. Any of these work:
                       "https://www.youtube.com/watch?v=QsXyP8juI_w"
                       "https://youtu.be/QsXyP8juI_w"
@@ -229,176 +245,254 @@ const SITE = {
      ------------------------------------------------------------------ */
   works: [
     {
-      title: "Sonu Nigam – UK Concert Brand Film",
+      title: "Artium x Sonu Nigam",
       category: "Brand",
       year: "2026",
       client: "Artium Academy",
-      role: "Editor, Motion Designer",
+      role: "Director, Cinematographer, Editor",
       format: "horizontal",
+      length: "long",
+      selected: "yes",
       youtube: "wXz7uEpQGME",
       thumbnail: "",
       description:
-        "A film made for Sonu Nigam’s London concert. I edited the whole thing: sound design, motion graphics and compositing.",
-      tools: ["Sound Design", "Motion Graphics", "Compositing"],
+        "It's a short film about a young man who must choose between his dream of becoming a cricketer and his family responsibilities. It’s a story about dreams, and the sacrifices we make in life.",
+      tools: ["Sound Design", "Visual Storytelling", "Colour Grading"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
     {
-      title: "Brand Overview Film | Artium Academy",
-      category: "Brand",
-      year: "2026",
-      client: "Artium Academy",
-      role: "Director, Editor, Motion Designer",
-      format: "horizontal",
-      youtube: "smGodYCAxL8",
-      thumbnail: "",
-      description:
-        "Made for investors who needed to understand what Artium is and what it offers.",
-      tools: ["Corporate Film", "Visual Storytelling", "Motion Graphics"],
-    },
-    {
-      title: "The Cost of Time: Sacrifice",
-      category: "Personal",
-      year: "2025",
-      client: "Cinetellex (Personal)",
-      role: "Writer, Director, DOP, Editor",
-      format: "horizontal",
-      youtube: "Pdmp1P3y0eY",
-      thumbnail: "",
-      description:
-        "A young man has to choose between his dream of becoming a cricketer and his family’s responsibilities. It’s a story about dreams and the sacrifices we make. I wrote, directed, shot and edited it myself.",
-      tools: ["Screenplay", "Cinematography", "Visual Storytelling"],
-    },
-    {
-      title: "Legends Of CIBOP",
+      title: "Legends Of Cibop",
       category: "Performance",
       year: "2026",
       client: "Imarticus Learning",
-      role: "Director, DOP, Editor",
+      role: "Director, Editor",
       format: "horizontal",
+      length: "long",
+      selected: "yes",
       youtube: "oEboJQ78XC0",
       thumbnail: "",
       description:
-        "A film for CIBOP learners from Imarticus who now work at Goldman Sachs, Morgan Stanley, BNY and other big firms. Shot with the founder, who features in it. I directed, shot and edited it.",
-      tools: ["Direction", "Motion Graphics", "Interview"],
+        "A brand launch film built on ISFB's brand guidelines, with dynamic motion graphics and an AI-generated classroom to overcome production limitations.",
+      tools: ["Brand Film", "Motion Graphics", "GenAI"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
     {
       title: "ISFB Campus Walkthrough",
       category: "Brand",
       year: "2026",
       client: "Imarticus School of Finance & Business ",
-      role: "DOP, Editor",
+      role: "Director, Editor",
       format: "horizontal",
+      length: "long",
+      selected: "Yes",
       youtube: "h3xiFr350_8",
       thumbnail: "",
       description:
-        "A launch film that walks through ISFB’s classrooms, meeting room, gaming room and library, and shows what students can look forward to. Cameras weren’t allowed to show the campus building, so I built those shots from still images using AI. I shot the B-roll and edited the full film.",
-      tools: ["Brand Launch", "GenAI", "Cinematography"],
+        "A narrative documentary following a student's journey, with emotional storytelling, GenAI scenes, colour grading, SFX and AI narration.",
+      tools: ["Documentary", "GenAI", "Sound Design"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
     {
       title: "Full Roadmap: Investment Banking as a Fresher",
       category: "Social",
       year: "2026",
       client: "Imarticus Learning",
-      role: "DOP, Editor",
+      role: "Editor, Motion Designer",
       format: "horizontal",
+      length: "long",
+      selected: "yes",
       youtube: "UrpRGbr3IWQ",
       thumbnail: "",
       description:
         "An educational green-screen video with clean compositing, colour grading, motion graphics and GenAI-generated visuals.",
-      tools: ["Motion Graphics", "Storytelling", "Educational"],
+      tools: ["Compositing", "Motion Graphics", "GenAI"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "Artium | Business Showcase",
+      category: "Brand",
+      year: "2026",
+      client: "Artium Academy",
+      role: "Director, Cinematographer, Editor",
+      format: "horizontal",
+      length: "long",
+      selected: "no",
+      youtube: "smGodYCAxL8",
+      thumbnail: "",
+      description:
+        "It's a short film about a young man who must choose between his dream of becoming a cricketer and his family responsibilities. It’s a story about dreams, and the sacrifices we make in life.",
+      tools: ["Sound Design", "Visual Storytelling", "Colour Grading"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "The Cost of Time: Sacrifice | Short Film",
+      category: "Personal",
+      year: "2025",
+      client: "Self-initiated",
+      role: "Director, Cinematographer, Editor",
+      format: "horizontal",
+      length: "long",
+      selected: "no",
+      youtube: "Pdmp1P3y0eY",
+      thumbnail: "",
+      description:
+        "It's a short film about a young man who must choose between his dream of becoming a cricketer and his family responsibilities. It’s a story about dreams, and the sacrifices we make in life.",
+      tools: ["Sound Design", "Visual Storytelling", "Colour Grading"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
 
     {
       title: "Why to Choose Artium Academy",
       category: "Leadgen",
       year: "2026",
-      client: "Artium Academy",
-      role: "Editor, Motion Designer",
+      client: "Imarticus",
+      role: "Director, Cinematographer, Editor",
       format: "vertical",
+      length: "short",
+      selected: "yes",
       youtube: "-W-NiS5oqKU",
       thumbnail: "",
       description:
-        "A cinematic bike sequence, gearing up and riding, with SFX, exhaust VFX, thunder effects and clean post-production.  The Artium story, Built as a vertical film for students and parents. It’s animation-heavy, built with SaaS-style motion graphics that explain what Artium offers in a few quick, clean scenes.",
-      tools: ["SaaS Animation", "Motion Graphics"],
+        "A cinematic bike sequence, gearing up and riding, with SFX, exhaust VFX, thunder effects and clean post-production.",
+      tools: ["VFX", "SFX"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
     {
       title: "Why CMA?",
       category: "Leadgen",
       year: "2026",
-      client: "Imarticus Learning",
-      role: "Director, DOP, Editor",
+      client: "Imarticus",
+      role: "Director, Cinematographer, Editor",
       format: "vertical",
+      length: "short",
+      selected: "no",
       youtube: "5FLwRM4yvtk",
       thumbnail: "",
       description:
-        "A cinematic take on one question: why choose CMA? The idea was mine, and I shot and edited it to feel more like a short film than a course ad.",
-      tools: ["Cinematography", "Colour Grading"],
+        "A cinematic bike sequence, gearing up and riding, with SFX, exhaust VFX, thunder effects and clean post-production.",
+      tools: ["VFX", "SFX"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
     {
       title: "What is ACCA",
       category: "Leadgen",
       year: "2026",
-      client: "Imarticus Learning",
-      role: "Director, DOP, Editor",
+      client: "Imarticus",
+      role: "Editor",
       format: "vertical",
+      length: "short",
+      selected: "no",
       youtube: "Lp8E83TFUNE",
       thumbnail: "",
       description:
-        "A cinematic vertical film on why ACCA is worth it. I came up with the idea, shot it and edited it.",
-      tools: ["Cinematography", "Colour Grading"],
-    },
-    {
-      title: "Finance Career After Bcom",
-      category: "Social",
-      year: "2026",
-      client: "Imarticus Learning",
-      role: "Editor, Motion Designer",
-      format: "vertical",
-      youtube: "NuC9B7n501Y",
-      thumbnail: "",
-      description:
-        "A talking-head video on the finance careers open to B.Com graduates. I added heavy motion graphics over the speaker and used AI-generated visuals",
+        "Explains Amazon's tracking and collaborative filtering using GenAI visuals and motion graphics.",
       tools: ["GenAI", "Motion Graphics"],
-    },
-    {
-      title: "DSAI",
-      category: "Leadgen",
-      year: "2025",
-      client: "Imarticus Learning",
-      role: "Editor, Motion Designer",
-      format: "vertical",
-      youtube: "2iCstB0P9FM",
-      thumbnail:
-        "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/DSAILeadGen.jpg",
-      description:
-        "A lead-gen talking-head video for the DSAI course. The edit is dense with motion graphics, so every point on the programme lands visually while it’s being said.",
-      tools: ["Green Screen", "Motion Graphics"],
-    },
-    {
-      title: "CFA Isn't That Tough",
-      category: "Podcast",
-      year: "2025",
-      client: "Imarticus Learning",
-      role: "Editor, Motion Designer",
-      format: "vertical",
-      youtube: "2jGMaoHA0Kg",
-      thumbnail:
-        "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/RajeshCFA.jpg",
-      description:
-        "A podcast-style conversation that takes the fear out of the CFA. I cut it and used animation throughout to explain the ideas visually, so hard concepts are easy to follow.",
-      tools: ["Motion Graphics", "Animation"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
     {
       title: "Get Hired Abroad With ACCA",
       category: "Leadgen",
       year: "2026",
-      client: "Imarticus Learning",
-      role: "Editor, Motion Designer",
+      client: "Imarticus",
+      role: "Editor",
       format: "vertical",
+      length: "short",
+      selected: "yes",
       youtube: "p6DAC4SOtA4",
       thumbnail: "",
       description:
-        "A trending format recreated in our own style, with Google Maps–style miniature edits. The map-zoom look carries the idea of working abroad.",
-      tools: ["Miniature Edit", "Trend"],
+        "Explains Amazon's tracking and collaborative filtering using GenAI visuals and motion graphics.",
+      tools: ["GenAI", "Motion Graphics"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "CFA Isn't That Tough",
+      category: "Podcast",
+      year: "2025",
+      client: "CFA Podcast",
+      role: "Editor",
+      format: "vertical",
+      length: "short",
+      selected: "yes",
+      youtube: "2jGMaoHA0Kg",
+      thumbnail:
+        "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/RajeshCFA.jpg",
+      description:
+        "A CFA podcast clip visualising exam levels and concepts using motion graphics, grading and SFX.",
+      tools: ["Motion Graphics", "SFX"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "Finance Career After Bcom",
+      category: "Social",
+      year: "2026",
+      client: "Imarticus",
+      role: "Editor",
+      format: "vertical",
+      length: "short",
+      selected: "yes",
+      youtube: "NuC9B7n501Y",
+      thumbnail: "",
+      description:
+        "Explains Amazon's tracking and collaborative filtering using GenAI visuals and motion graphics.",
+      tools: ["GenAI", "Motion Graphics"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
+    },
+    {
+      title: "DSAI",
+      category: "Leadgen",
+      year: "2025",
+      client: "DSAI",
+      role: "Editor, Motion Designer",
+      format: "vertical",
+      length: "short",
+      selected: "no",
+      youtube: "2iCstB0P9FM",
+      thumbnail:
+        "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/DSAILeadGen.jpg",
+      description:
+        "A green-screen lead-gen ad where the speaker explains course details, visualised through motion graphics and sharp storytelling.",
+      tools: ["Green Screen", "Motion Graphics"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
 
 
@@ -410,10 +504,16 @@ const SITE = {
       client: "Client Name",
       role: "Director, Editor",
       format: "horizontal",
+      length: "long",
+      selected: "no",
       youtube: "VIDEO_ID_OR_YOUTUBE_LINK",
       thumbnail: "",
       description: "One or two lines about the project.",
       tools: ["Colour Grading"],
+      breakdown: [
+        { title: "What I did", text: "", image: "" },
+        { title: "The challenge", text: "", image: "" },
+      ],
     },
     ------------------------------------------------------------------------- */
   ],
