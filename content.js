@@ -174,12 +174,14 @@ const SITE = {
   about: {
     // Photos that fade one into the next. Visitors can click the small bars to jump.
     images: [
-      "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/Shooting2.jpg",
-      "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/Presentation.jpg",
-      "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/Setup1.jpg",
-      "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/Shooting.jpg",
-      "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/Timeline2.png",
-      "https://raw.githubusercontent.com/abhibind/portfolio-image/refs/heads/main/Camera.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/11df7881826a3af4f28f10457a9c59502256ac2e/images/1000165023-mxi14wim.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165036-mxi14a6u.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165032-mxi17lgy.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165034-mxi1fy7p.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165035-mxi18fc3.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/223f7f510787c3da6921e7cb75bd4600d6a603ce/images/1000165037-mxi1eywq.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165031-mxi161d9.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/ee8d3dea04413e625a443ae8c0fbe9238d264866/images/1000165030-mxi1943p.jpg",
     ],
     fadeSeconds: 1.2,       // how long each fade takes
     holdSeconds: 2.5,       // how long each photo stays on screen
@@ -258,7 +260,7 @@ const SITE = {
       length: "long",
       selected: "1",
       youtube: "wXz7uEpQGME",
-      thumbnail: "https://raw.githubusercontent.com/abhibind/abhibind.github.io/82e7ac47ff0df24e3112e6b156c0c7c9e1df7729/images/sonu-nigam-revolution-tour-compressed-mxhmbdyg.png",
+      thumbnail: "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/sonu-nigam-revolution-tour-mxhkcnrk.png",
       description:
         "A brand film featuring Sonu Nigam for Artium Academy’s Iconic Sonu Nigam Revolution Tour, contributing from concept to final delivery. The film was showcased on large event screens, bringing the story to life through visual storytelling, compositing, and detailed sound design.",
       tools: ["Motion Graphics", "Compositing", "Visual Storytelling", "Sound Design"],
