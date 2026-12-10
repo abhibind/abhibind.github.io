@@ -74,7 +74,7 @@ const SITE = {
   settings: {
     customCursor: true,          // glowing dot + ring cursor (desktop only)
     smoothScroll: false,         // true = extra-soft (delayed) mouse-wheel scrolling, false = normal scrolling
-    intro: true,                 // short loading screen with your name (shown once per visit)
+    intro: false,              // short loading screen with your name (shown once per visit)
     particles: false,            // small stars in the header that move away from the mouse
     grain: true,                 // film grain over the whole site
     mouseGlow: false,            // very soft light that follows the mouse
@@ -226,8 +226,12 @@ const SITE = {
        length       "long" = Long-form filter,  "short" = Short-form filter
        selected     a number ("1", "2"…) = shown under "Selected Work" in that order,  "no" = only in All
        breakdown    blocks shown under the video: a small heading, text and an
-                    optional picture (what you did, the challenges…). Empty blocks
-                    are hidden. Add as many as you like (copy a { } line).
+                    optional picture or video (what you did, the challenges…).
+                      video   YouTube link, or an .mp4 like "./videos/bts.mp4"
+                      layout  "left"  = text left of the picture/video
+                              "right" = text right of it
+                              "below" = text below it, newspaper style
+                    Empty blocks are hidden. Add as many as you like (copy a { } line).
        youtube      YouTube link OR the 11-letter video ID. Any of these work:
                       "https://www.youtube.com/watch?v=QsXyP8juI_w"
                       "https://youtu.be/QsXyP8juI_w"
@@ -259,8 +263,8 @@ const SITE = {
         "It's a short film about a young man who must choose between his dream of becoming a cricketer and his family responsibilities. It’s a story about dreams, and the sacrifices we make in life.",
       tools: ["Sound Design", "Visual Storytelling", "Colour Grading"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -278,8 +282,8 @@ const SITE = {
         "It's a short film about a young man who must choose between his dream of becoming a cricketer and his family responsibilities. It’s a story about dreams, and the sacrifices we make in life.",
       tools: ["Sound Design", "Visual Storytelling", "Colour Grading"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -297,8 +301,8 @@ const SITE = {
         "It's a short film about a young man who must choose between his dream of becoming a cricketer and his family responsibilities. It’s a story about dreams, and the sacrifices we make in life.",
       tools: ["Sound Design", "Visual Storytelling", "Colour Grading"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -316,8 +320,8 @@ const SITE = {
         "A brand launch film built on ISFB's brand guidelines, with dynamic motion graphics and an AI-generated classroom to overcome production limitations.",
       tools: ["Brand Film", "Motion Graphics", "GenAI"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -335,8 +339,8 @@ const SITE = {
         "A narrative documentary following a student's journey, with emotional storytelling, GenAI scenes, colour grading, SFX and AI narration.",
       tools: ["Documentary", "GenAI", "Sound Design"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -354,8 +358,8 @@ const SITE = {
         "An educational green-screen video with clean compositing, colour grading, motion graphics and GenAI-generated visuals.",
       tools: ["Compositing", "Motion Graphics", "GenAI"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
 
@@ -374,8 +378,8 @@ const SITE = {
         "A cinematic bike sequence, gearing up and riding, with SFX, exhaust VFX, thunder effects and clean post-production.",
       tools: ["VFX", "SFX"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -393,8 +397,8 @@ const SITE = {
         "A cinematic bike sequence, gearing up and riding, with SFX, exhaust VFX, thunder effects and clean post-production.",
       tools: ["VFX", "SFX"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -412,8 +416,8 @@ const SITE = {
         "Explains Amazon's tracking and collaborative filtering using GenAI visuals and motion graphics.",
       tools: ["GenAI", "Motion Graphics"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -431,8 +435,8 @@ const SITE = {
         "Explains Amazon's tracking and collaborative filtering using GenAI visuals and motion graphics.",
       tools: ["GenAI", "Motion Graphics"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -451,8 +455,8 @@ const SITE = {
         "A green-screen lead-gen ad where the speaker explains course details, visualised through motion graphics and sharp storytelling.",
       tools: ["Green Screen", "Motion Graphics"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -471,8 +475,8 @@ const SITE = {
         "A CFA podcast clip visualising exam levels and concepts using motion graphics, grading and SFX.",
       tools: ["Motion Graphics", "SFX"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     {
@@ -490,8 +494,8 @@ const SITE = {
         "Explains Amazon's tracking and collaborative filtering using GenAI visuals and motion graphics.",
       tools: ["GenAI", "Motion Graphics"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
 
@@ -511,8 +515,8 @@ const SITE = {
       description: "One or two lines about the project.",
       tools: ["Colour Grading"],
       breakdown: [
-        { title: "What I did", text: "", image: "" },
-        { title: "The challenge", text: "", image: "" },
+        { title: "What I did", text: "", image: "", video: "", layout: "below" },
+        { title: "The challenge", text: "", image: "", video: "", layout: "below" },
       ],
     },
     ------------------------------------------------------------------------- */

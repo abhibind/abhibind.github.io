@@ -511,7 +511,7 @@
     const inF = (c) => c.dataset.f.split(" ").includes(current);
     const more = document.createElement("div");
     more.className = "work-more";
-    more.innerHTML = `<button type="button" class="btn ghost"><span>${esc(FL.viewAll || "View all work")}</span><b>${works.length}</b></button>`;
+    more.innerHTML = `<button type="button" class="btn ghost"><span>${esc(FL.viewAll || "View all work")}</span><svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></button>`;
     grid.after(more);
     const syncMore = () => {
       more.hidden = current !== "selected" || works.length <= (groups[0] || {}).n;
@@ -749,23 +749,42 @@
      ===================================================================== */
   if ($("#services")) {
     if ((SITE.services || []).length) {
-      $("#services-list").innerHTML = SITE.services
-        .map((s, i) => `
-        <article class="service glass reveal" style="--d:${i * 100}ms">
-          <div class="s-top"><span class="n">${pad(i + 1)}</span><span class="s-arrow" aria-hidden="true">↗</span></div>
-          <div class="folder" aria-hidden="true"><i class="f-back"></i><i class="f-paper"></i><i class="f-front"></i></div>
+      // "Rack focus": the line nearest the middle of the screen is sharp, the rest stay soft
+      const list = $("#services-list");
+      list.className = "focus";
+      list.innerHTML = SITE.services.map((s) => `
+        <article class="fx">
           <h3>${esc(s.title)}</h3>
           <p>${esc(s.text)}</p>
-        </article>`)
-        .join("");
-      if (fine) {
-        $$(".service").forEach((el) => {
-          el.addEventListener("pointermove", (e) => {
-            const r = el.getBoundingClientRect();
-            el.style.setProperty("--sx", e.clientX - r.left + "px");
-            el.style.setProperty("--sy", e.clientY - r.top + "px");
+        </article>`).join("");
+      const rows = $$(".fx", list);
+      if (reduced || EDIT) list.classList.add("still");
+      else {
+        // scroll focuses the middle line; hovering or clicking a line focuses that one instead
+        let ticking = false, hovered = null, clicked = null, clickY = 0;
+        const pick = () => {
+          ticking = false;
+          if (clicked && Math.abs(scrollY - clickY) > 120) clicked = null; // scrolling on releases a clicked line
+          let best = null, bd = Infinity;
+          const mid = innerHeight * 0.5;
+          rows.forEach((r) => {
+            const b = r.getBoundingClientRect(), d = Math.abs(b.top + b.height / 2 - mid);
+            if (d < bd) { bd = d; best = r; }
           });
+          const on = hovered || clicked || best;
+          rows.forEach((r) => r.classList.toggle("on", r === on));
+        };
+        const ask = () => { if (!ticking) { ticking = true; requestAnimationFrame(pick); } };
+        addEventListener("scroll", ask, { passive: true });
+        addEventListener("resize", ask);
+        rows.forEach((r) => {
+          r.addEventListener("click", () => { clicked = r; clickY = scrollY; pick(); });
+          if (fine) {
+            r.addEventListener("mouseenter", () => { hovered = r; pick(); });
+            r.addEventListener("mouseleave", () => { hovered = null; pick(); });
+          }
         });
+        pick();
       }
     } else $("#services").remove();
   }
@@ -1137,18 +1156,37 @@
     $("#modal-size-label").textContent = bigMode ? "Show details" : "Expand video";
   };
   let lastFocus = null;
-  // "Behind the work": heading + text + optional picture per block; empty blocks are skipped
-  const breakdownHTML = (w) => {
-    const list = (w.breakdown || []).filter((b) => b && ((b.text || "").trim() || (b.image || "").trim()));
-    if (!list.length) return "";
-    return `<section class="bd"><h4 class="bd-head">${esc(SITE.breakdownLabel || "Behind the work")}</h4>${list.map((b, i) => `
-      <article class="bd-item">
-        ${b.image ? `<img src="${esc(b.image)}" alt="${esc(b.title || "")}" loading="lazy" draggable="false" onerror="this.remove()">` : ""}
-        <span class="bd-n">${pad(i + 1)}</span>
-        ${b.title ? `<h5>${esc(b.title)}</h5>` : ""}
-        ${b.text ? `<p>${esc(b.text)}</p>` : ""}
-      </article>`).join("")}</section>`;
-  };
+  // "Behind the work": blocks under the video (heading, text, picture or video).
+  // layout: "left" = text left of the media, "right" = text right, "below" = text under it (newspaper style)
+  const has = (v) => !!String(v || "").trim();
+  const storyBlocks = (w) => (w.breakdown || []).filter((b) => b && (has(b.text) || has(b.image) || has(b.video)));
+  let storyPlayers = [];
+  function renderStory(w) {
+    const old = $("#modal-story");
+    if (old) old.remove();
+    storyPlayers.forEach((p) => p.destroy());
+    storyPlayers = [];
+    const list = storyBlocks(w);
+    modal.classList.toggle("has-story", !!list.length);
+    if (!list.length) return;
+    const el = document.createElement("section");
+    el.id = "modal-story";
+    el.className = "story";
+    el.innerHTML = `<div class="story-in"><h4 class="story-head">${esc(SITE.breakdownLabel || "Behind the work")}</h4>${list.map((b, i) => {
+      const lay = ["left", "right", "below"].includes(String(b.layout || "").trim().toLowerCase()) ? b.layout.trim().toLowerCase() : "below";
+      const vid = has(b.video), media = vid ? `<div class="player st-player${/shorts\//.test(b.video) ? " st-vertical" : ""}" data-b="${i}"></div>`
+        : has(b.image) ? `<img src="${esc(b.image)}" alt="${esc(b.title || "")}" loading="lazy" draggable="false" onerror="this.remove()">` : "";
+      return `<article class="st st-${media ? lay : "text"}">
+        ${media ? `<div class="st-media">${media}</div>` : ""}
+        <div class="st-text">${has(b.title) ? `<h5>${esc(b.title)}</h5>` : ""}${has(b.text) ? `<p>${esc(b.text)}</p>` : ""}</div>
+      </article>`;
+    }).join("")}</div>`;
+    modal.appendChild(el);
+    $$(".st-player", el).forEach((box) => {
+      const b = list[+box.dataset.b], v = b.video.trim(), yt = !!ytId(v);
+      storyPlayers.push(buildPlayer({ youtube: yt ? v : "", video: yt ? "" : v, thumbnail: b.image || "", format: box.classList.contains("st-vertical") ? "vertical" : "horizontal", title: b.title || "" }, box));
+    });
+  }
   function openModal(w) {
     if (active) { active.destroy(); active = null; }
     lastFocus = document.activeElement;
@@ -1166,8 +1204,10 @@
         ${w.description ? `<p>${esc(w.description)}</p>` : ""}
         ${rows ? `<dl class="details">${rows}</dl>` : ""}
         ${(w.tools || []).length ? `<div class="tags">${w.tools.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
-        ${breakdownHTML(w)}
+        ${storyBlocks(w).length ? `<button type="button" class="story-jump">${esc(SITE.breakdownLabel || "Behind the work")} <span aria-hidden="true">↓</span></button>` : ""}
       </div>`;
+    modal.scrollTop = 0;
+    renderStory(w);
     modal.classList.add("open");
     modalOpen = true;
     syncSize();
@@ -1183,6 +1223,7 @@
     modal.classList.remove("open");
     modalOpen = false;
     $("#modal-inner").innerHTML = "";
+    renderStory({});
     document.body.style.overflow = "";
     if (lenis) lenis.start();
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
@@ -1191,6 +1232,11 @@
   $("#modal-close").addEventListener("click", closeModal);
   $("#modal-size").addEventListener("click", (e) => { toggleSize(); if (e.detail > 0) e.currentTarget.blur(); });
   modal.addEventListener("click", (e) => {
+    if (e.target.closest(".story-jump")) {
+      const st = $("#modal-story");
+      if (st) modal.scrollTo({ top: st.offsetTop - 64, behavior: reduced ? "auto" : "smooth" });
+      return;
+    }
     if (e.target === modal || e.target.id === "modal-inner" || e.target.classList.contains("modal-top") || e.target.classList.contains("player-col")) closeModal();
   });
 

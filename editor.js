@@ -336,8 +336,8 @@
     sections: "Sections", work: "Work", about: "About", services: "Service", contact: "Contact", nav: "Menu word", subtitle: "Small line",
     filterAllLabel: "First filter button", images: "Photo link", imageAlt: "Photo description", heading: "Heading",
     paragraphs: "Paragraph", stats: "Number", value: "Number", category: "Category", client: "Client", format: "Format (horizontal / vertical)",
-    youtube: "YouTube link or ID", video: "Video file", thumbnail: "Cover image link (empty = YouTube cover)", description: "Description",
-    tools: "Tag", length: "Length (long / short)", selected: "Selected Work position (1, 2, 3… or no)", breakdown: "Breakdown block",
+    youtube: "YouTube link or ID", video: "Video (YouTube link or .mp4 file)", thumbnail: "Cover image link (empty = YouTube cover)", description: "Description",
+    tools: "Tag", length: "Length (long / short)", selected: "Selected Work position (1, 2, 3… or no)", breakdown: "Breakdown block", layout: "Layout (left / right / below)",
     filterLabels: "Filter buttons", viewAll: "View all button", breakdownLabel: "Breakdown heading", formEndpoint: "Form link (Formspree)", headingLine1: "Heading line 1", headingLine2: "Heading line 2 (italic)",
     labels: "Form", message: "Message box", button: "Send button", copyLabel: "Copy button", copiedLabel: "After copying",
     sending: "While sending", success: "Message sent", error: "Error message", social: "Social link", url: "Link",
@@ -431,7 +431,7 @@
     add($("#about-heading"), "About heading", one("about.heading"));
     $$("#about-paras p").forEach((p, i) => add(p, `Paragraph ${i + 1}`, one(`about.paragraphs.${i}`, "Paragraph")));
     $$("#stats > div").forEach((d, i) => add(d, `Number ${i + 1}`, under(`stats.${i}`)));
-    $$("#services-list .service").forEach((s, i) => add(s, `Service ${i + 1}`, under(`services.${i}`)));
+    $$("#services-list .fx").forEach((s, i) => add(s, `Service ${i + 1}`, under(`services.${i}`)));
 
     add($("#contact-big"), "Contact heading", [one("contact.headingLine1"), one("contact.headingLine2")]);
     add($("#email-link"), "Email", one("email"));
@@ -652,6 +652,7 @@
     return `${word} ${n + 1}`;
   };
   const IMG = /(^|\.)(image|thumbnail|showreelThumbnail)$|^about\.images\.\d+$/;
+  const VID = /(^|\.)video$/;
 
   const fieldHTML = (f, i) => {
     const v = current(f.paths[0]);
@@ -660,7 +661,7 @@
     const si = one && strItem(one);
     return `<div class="pfe-field${changed ? " changed" : ""}" data-f="${i}">
       <label><span>${esc(f.label)}</span><button type="button" class="pfe-reset" title="Back to the published text" ${changed ? "" : "hidden"}>Undo</button>
-      ${one && IMG.test(one) ? '<button type="button" class="pfe-up" title="Upload a picture from your device">Upload</button>' : ""}${si ? opsHTML(si, true) : ""}</label>
+      ${one && IMG.test(one) ? '<button type="button" class="pfe-up" title="Upload a picture from your device">Upload</button>' : ""}${one && VID.test(one) ? '<button type="button" class="pfe-up" data-kind="video" title="Upload a video file (.mp4) from your device">Upload video</button>' : ""}${si ? opsHTML(si, true) : ""}</label>
       <textarea rows="1" spellcheck="true">${esc(v)}</textarea></div>`;
   };
   // fields grouped by list item, each group with its own Move / Copy / Delete buttons
@@ -701,29 +702,33 @@
     const b = e.target.closest(".pfe-up");
     if (!b) return false;
     e.preventDefault();
+    const isVid = b.dataset.kind === "video", label = b.textContent;
     if (!gh) {
-      notice("Upload a picture", 'To upload from here, connect GitHub first (••• → GitHub settings).<br><br>Or copy the picture into your <b>images</b> folder, upload it to GitHub, and type its name here, like <b>images/cover.jpg</b>.');
+      notice(isVid ? "Upload a video" : "Upload a picture", isVid
+        ? 'To upload from here, connect GitHub first (••• → GitHub settings).<br><br>Or paste a YouTube link here, or copy the .mp4 into your <b>videos</b> folder, upload it to GitHub, and type its name here, like <b>./videos/bts.mp4</b>.'
+        : 'To upload from here, connect GitHub first (••• → GitHub settings).<br><br>Or copy the picture into your <b>images</b> folder, upload it to GitHub, and type its name here, like <b>images/cover.jpg</b>.');
       return true;
     }
-    const pick = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" });
+    const pick = Object.assign(document.createElement("input"), { type: "file", accept: isVid ? "video/mp4,video/webm,video/quicktime" : "image/*" });
     pick.addEventListener("change", async () => {
       const file = pick.files[0];
       if (!file) return;
-      if (file.size > 15e6) { notice("Picture too large", "Please use a picture under 15 MB (1–3 MB is best for a fast site)."); return; }
+      if (isVid && file.size > 50e6) { notice("Video too large", "GitHub accepts videos up to about 50 MB from here. Export a shorter or smaller .mp4 (1080p, ~8 Mbps), or upload it to YouTube and paste the link instead."); return; }
+      if (!isVid && file.size > 15e6) { notice("Picture too large", "Please use a picture under 15 MB (1–3 MB is best for a fast site)."); return; }
       const field = b.closest(".pfe-field"), ta = $("textarea", field);
       b.disabled = true;
       b.textContent = "Uploading…";
       try {
-        const ext = ((/\.([a-z0-9]+)$/i.exec(file.name) || [])[1] || "jpg").toLowerCase();
-        const stem = file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "picture";
-        const name = `images/${stem}-${Date.now().toString(36)}.${ext}`;
+        const ext = ((/\.([a-z0-9]+)$/i.exec(file.name) || [])[1] || (isVid ? "mp4" : "jpg")).toLowerCase();
+        const stem = file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || (isVid ? "video" : "picture");
+        const name = `${isVid ? "videos" : "images"}/${stem}-${Date.now().toString(36)}.${ext}`;
         const dir = gh.path.includes("/") ? gh.path.replace(/[^/]+$/, "") : "";
         const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(file); });
         const url = `https://api.github.com/repos/${gh.repo}/contents/${(dir + name).split("/").map(encodeURIComponent).join("/")}`;
         const put = await fetch(url, { method: "PUT", headers: { ...ghHeaders(gh.token), "Content-Type": "application/json" }, body: JSON.stringify({ message: `Add picture ${name}`, content: data, branch: gh.branch }) });
         if (put.status === 401) throw new Error("Your GitHub key has expired. Sign in again (••• → GitHub settings).");
-        if (!put.ok) throw new Error(`GitHub did not save the picture (${put.status}).`);
-        ta.value = name;
+        if (!put.ok) throw new Error(`GitHub did not save the ${isVid ? "video" : "picture"} (${put.status}).`);
+        ta.value = isVid ? "./" + name : name;
         grow(ta);
         ta.dispatchEvent(new Event("input", { bubbles: true }));
         field.classList.add("changed");
@@ -731,12 +736,12 @@
         readFields(box, fields);
         saveDraft();
         refreshBar();
-        toast("Picture uploaded. Press Publish; it shows on the live site in 1–2 minutes.");
+        toast(`${isVid ? "Video" : "Picture"} uploaded. Press Publish; it shows on the live site in 1–2 minutes.`);
       } catch (err) {
         notice("Upload failed", esc(err.message || "Something went wrong."));
       } finally {
         b.disabled = false;
-        b.textContent = "Upload";
+        b.textContent = label;
       }
     });
     pick.click();
