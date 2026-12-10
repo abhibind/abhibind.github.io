@@ -728,7 +728,9 @@
         const put = await fetch(url, { method: "PUT", headers: { ...ghHeaders(gh.token), "Content-Type": "application/json" }, body: JSON.stringify({ message: `Add picture ${name}`, content: data, branch: gh.branch }) });
         if (put.status === 401) throw new Error("Your GitHub key has expired. Sign in again (••• → GitHub settings).");
         if (!put.ok) throw new Error(`GitHub did not save the ${isVid ? "video" : "picture"} (${put.status}).`);
-        ta.value = isVid ? "./" + name : name;
+        // save the full GitHub link (pinned to this upload), so it shows straight away and everywhere
+        const sha = ((await put.json().catch(() => ({}))).commit || {}).sha || gh.branch;
+        ta.value = `https://raw.githubusercontent.com/${gh.repo}/${sha}/${(dir + name).split("/").map(encodeURIComponent).join("/")}`;
         grow(ta);
         ta.dispatchEvent(new Event("input", { bubbles: true }));
         field.classList.add("changed");
@@ -736,7 +738,7 @@
         readFields(box, fields);
         saveDraft();
         refreshBar();
-        toast(`${isVid ? "Video" : "Picture"} uploaded. Press Publish; it shows on the live site in 1–2 minutes.`);
+        toast(`${isVid ? "Video" : "Picture"} uploaded. Press Publish to save it.`);
       } catch (err) {
         notice("Upload failed", esc(err.message || "Something went wrong."));
       } finally {
