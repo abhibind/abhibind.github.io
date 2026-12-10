@@ -258,7 +258,7 @@ const SITE = {
       length: "long",
       selected: "1",
       youtube: "wXz7uEpQGME",
-      thumbnail: "https://raw.githubusercontent.com/abhibind/abhibind.github.io/9ac91b88c8f301e579ee96812d96fabed6961978/images/sonu-nigam-revolution-tour-mxhkcnrk.png",
+      thumbnail: "",
       description:
         "A brand film featuring Sonu Nigam for Artium Academy’s Iconic Sonu Nigam Revolution Tour, contributing from concept to final delivery. The film was showcased on large event screens, bringing the story to life through visual storytelling, compositing, and detailed sound design.",
       tools: ["Motion Graphics", "Compositing", "Visual Storytelling", "Sound Design"],
