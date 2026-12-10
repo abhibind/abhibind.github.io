@@ -249,19 +249,19 @@ const SITE = {
      ------------------------------------------------------------------ */
   works: [
     {
-      title: "Sonu Nigam – UK Concert Brand Film",
+      title: "Sonu Nigam – Revolution Tour",
       category: "Brand",
       year: "2026",
       client: "Artium Academy",
-      role: "Director, Cinematographer, Editor",
+      role: "Editor, Motion Designer",
       format: "horizontal",
       length: "long",
       selected: "1",
       youtube: "wXz7uEpQGME",
       thumbnail: "",
       description:
-        "It's a short film about a young man who must choose between his dream of becoming a cricketer and his family responsibilities. It’s a story about dreams, and the sacrifices we make in life.",
-      tools: ["Sound Design", "Visual Storytelling", "Colour Grading"],
+        "A brand film featuring Sonu Nigam for Artium Academy’s Iconic Sonu Nigam Revolution Tour, contributing from concept to final delivery. The film was showcased on large event screens, bringing the story to life through visual storytelling, compositing, and detailed sound design.",
+      tools: ["Motion Graphics", "Compositing", "Visual Storytelling", "Sound Design"],
       breakdown: [
         { title: "What I did", text: "", image: "", video: "", layout: "below" },
         { title: "The challenge", text: "", image: "", video: "", layout: "below" },
