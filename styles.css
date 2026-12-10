@@ -54,6 +54,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 ::selection { background: #111; color: #fff; }
 .t-dark ::selection, .t-grey ::selection { background: #fff; color: #111; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+main[tabindex="-1"], footer[tabindex="-1"], #nav[tabindex="-1"], #modal[tabindex="-1"] { outline: none; }
 
 .wrap {
   width: 100%; max-width: var(--max); margin: 0 auto;

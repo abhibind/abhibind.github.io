@@ -44,6 +44,13 @@
 
   root.classList.add("pre");
 
+  // Phones: a plain tap on text shouldn't highlight it (Chrome's "Touch to Search").
+  // Text inside a focusable area is left alone by that feature; long-press still selects as normal.
+  if (!fine) ["main", "footer", "#nav", "#modal"].forEach((s) => {
+    const el = document.querySelector(s);
+    if (el && !el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+  });
+
   /* ---------- Theme ---------- */
   const colourVars = { dark: "--c-dark", darkGrey: "--c-grey", light: "--c-light", white: "--c-white", textOnLight: "--c-ink-dark", textOnDark: "--c-ink-light" };
   Object.entries(colourVars).forEach(([k, v]) => { if (T[k]) root.style.setProperty(v, T[k]); });
