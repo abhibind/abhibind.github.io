@@ -176,12 +176,12 @@ const SITE = {
     images: [
       "https://raw.githubusercontent.com/abhibind/abhibind.github.io/11df7881826a3af4f28f10457a9c59502256ac2e/images/1000165023-mxi14wim.jpg",
       "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165036-mxi14a6u.jpg",
-      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165032-mxi17lgy.jpg",
-      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165034-mxi1fy7p.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165031-mxi1bl8r.jpg",
       "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165035-mxi18fc3.jpg",
-      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/223f7f510787c3da6921e7cb75bd4600d6a603ce/images/1000165037-mxi1eywq.jpg",
-      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165031-mxi161d9.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165034-mxi1fy7p.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165037-mxi1eywq.jpg",
       "https://raw.githubusercontent.com/abhibind/abhibind.github.io/ee8d3dea04413e625a443ae8c0fbe9238d264866/images/1000165030-mxi1943p.jpg",
+      "https://raw.githubusercontent.com/abhibind/abhibind.github.io/main/images/1000165032-mxi17lgy.jpg",
     ],
     fadeSeconds: 1.2,       // how long each fade takes
     holdSeconds: 2.5,       // how long each photo stays on screen
