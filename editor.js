@@ -661,7 +661,7 @@
     const si = one && strItem(one);
     return `<div class="pfe-field${changed ? " changed" : ""}" data-f="${i}">
       <label><span>${esc(f.label)}</span><button type="button" class="pfe-reset" title="Back to the published text" ${changed ? "" : "hidden"}>Undo</button>
-      ${one && IMG.test(one) ? '<button type="button" class="pfe-up" title="Upload a picture from your device">Upload</button>' : ""}${one && VID.test(one) ? '<button type="button" class="pfe-up" data-kind="video" title="Upload a video file (.mp4) from your device">Upload video</button>' : ""}${si ? opsHTML(si, true) : ""}</label>
+      ${one && IMG.test(one) ? '<button type="button" class="pfe-up" data-pick="1" title="Choose a picture already on your GitHub">From GitHub</button><button type="button" class="pfe-up" title="Upload a picture from your device">Upload</button>' : ""}${one && VID.test(one) ? '<button type="button" class="pfe-up" data-kind="video" data-pick="1" title="Choose a video already on your GitHub">From GitHub</button><button type="button" class="pfe-up" data-kind="video" title="Upload a video file (.mp4) from your device">Upload video</button>' : ""}${si ? opsHTML(si, true) : ""}</label>
       <textarea rows="1" spellcheck="true">${esc(v)}</textarea></div>`;
   };
   // fields grouped by list item, each group with its own Move / Copy / Delete buttons
@@ -703,6 +703,7 @@
     if (!b) return false;
     e.preventDefault();
     const isVid = b.dataset.kind === "video", label = b.textContent;
+    if (b.dataset.pick) { pickExisting(b, isVid, box, fields); return true; }
     if (!gh) {
       notice(isVid ? "Upload a video" : "Upload a picture", isVid
         ? 'To upload from here, connect GitHub first (••• → GitHub settings).<br><br>Or paste a YouTube link here, or copy the .mp4 into your <b>videos</b> folder, upload it to GitHub, and type its name here, like <b>./videos/bts.mp4</b>.'
@@ -730,14 +731,7 @@
         if (!put.ok) throw new Error(`GitHub did not save the ${isVid ? "video" : "picture"} (${put.status}).`);
         // save the full GitHub link (pinned to this upload), so it shows straight away and everywhere
         const sha = ((await put.json().catch(() => ({}))).commit || {}).sha || gh.branch;
-        ta.value = `https://raw.githubusercontent.com/${gh.repo}/${sha}/${(dir + name).split("/").map(encodeURIComponent).join("/")}`;
-        grow(ta);
-        ta.dispatchEvent(new Event("input", { bubbles: true }));
-        field.classList.add("changed");
-        $(".pfe-reset", field).hidden = false;
-        readFields(box, fields);
-        saveDraft();
-        refreshBar();
+        setMedia(b, box, fields, `https://raw.githubusercontent.com/${gh.repo}/${sha}/${(dir + name).split("/").map(encodeURIComponent).join("/")}`);
         toast(`${isVid ? "Video" : "Picture"} uploaded. Press Publish to save it.`);
       } catch (err) {
         notice("Upload failed", esc(err.message || "Something went wrong."));
@@ -749,6 +743,72 @@
     pick.click();
     return true;
   }
+  // put a link into the field the button belongs to
+  function setMedia(b, box, fields, link) {
+    const field = b.closest(".pfe-field"), ta = $("textarea", field);
+    ta.value = link;
+    grow(ta);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    field.classList.add("changed");
+    $(".pfe-reset", field).hidden = false;
+    readFields(box, fields);
+    saveDraft();
+    refreshBar();
+  }
+
+  // "From GitHub": list the pictures / videos already in the repository and pick one
+  const MEDIA = { img: /\.(jpe?g|png|webp|gif|avif|svg)$/i, vid: /\.(mp4|webm|mov|m4v)$/i };
+  async function pickExisting(b, isVid, box, fields) {
+    // where to look: the connected repo, this site's repo, and every repo your existing links already use
+    const repos = new Map();
+    const add = (repo, ref) => { if (repo && !repos.has(repo.toLowerCase())) repos.set(repo.toLowerCase(), { repo, ref: ref || "HEAD" }); };
+    if (gh) add(gh.repo, gh.branch);
+    add(guessRepo().repo);
+    let text = "";
+    try { text = (draft && draft.src) || JSON.stringify(typeof SITE !== "undefined" ? SITE : {}); } catch (e) {}
+    for (const m of text.matchAll(/raw\.githubusercontent\.com\/([\w.-]+)\/([\w.-]+)\/(refs\/heads\/[\w.-]+|[\w.-]+)\//g)) add(`${m[1]}/${m[2]}`, m[3]);
+    if (!repos.size) { notice("Choose from GitHub", "Connect GitHub first (••• → GitHub settings), so I know which repository to look in."); return; }
+    notice(isVid ? "Your videos on GitHub" : "Your pictures on GitHub", "Loading…", '<button type="button" data-close>Cancel</button>');
+    const headers = gh && gh.token ? ghHeaders(gh.token) : { Accept: "application/vnd.github+json" };
+    const errors = [];
+    const lists = await Promise.all([...repos.values()].map(async ({ repo, ref }) => {
+      try {
+        const r = await fetch(`https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(ref.replace(/^refs\/heads\//, ""))}?recursive=1`, { headers });
+        if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub is busy. Connect GitHub (••• → GitHub settings) or try again in a few minutes." : `Could not open ${repo} (${r.status}).`);
+        return ((await r.json()).tree || []).filter((t) => t.type === "blob" && (isVid ? MEDIA.vid : MEDIA.img).test(t.path))
+          .map((t) => ({ path: t.path, src: `https://raw.githubusercontent.com/${repo}/${ref}/${t.path.split("/").map(encodeURIComponent).join("/")}` }));
+      } catch (err) { errors.push(err.message); return []; }
+    }));
+    if (modalBox.hidden) return; // cancelled while loading
+    const files = lists.flat();
+    if (!files.length && errors.length) { notice("Choose from GitHub", esc(errors[0])); return; }
+    const repoNames = [...repos.values()].map((r) => r.repo).join(", ");    modalBox.innerHTML = `
+      <div class="pfe-card pfe-lib">
+        <h3>${isVid ? "Your videos on GitHub" : "Your pictures on GitHub"}</h3>
+        ${files.length ? `<input type="search" placeholder="Search by name…">
+        <div class="pfe-lib-grid">${files.map((f) => `
+          <button type="button" class="pfe-lib-item" data-src="${esc(f.src)}" data-name="${esc(f.path.toLowerCase())}" title="${esc(f.path)}">
+            ${isVid ? `<video src="${esc(f.src)}#t=0.5" preload="metadata" muted playsinline></video>` : `<img src="${esc(f.src)}" alt="" loading="lazy">`}
+            <span>${esc(f.path.split("/").pop())}</span>
+          </button>`).join("")}</div>`
+        : `<p>No ${isVid ? "videos" : "pictures"} found in ${esc(repoNames)} yet. Use ${isVid ? "Upload video" : "Upload"} to add one.</p>`}
+        <div class="pfe-actions"><button type="button" data-close>Cancel</button></div>
+      </div>`;
+    const search = $("input", modalBox);
+    if (search) {
+      search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        $$(".pfe-lib-item", modalBox).forEach((it) => (it.hidden = !!q && !it.dataset.name.includes(q)));
+      });
+      search.focus();
+    }
+    $$(".pfe-lib-item", modalBox).forEach((it) => it.addEventListener("click", () => {
+      setMedia(b, box, fields, it.dataset.src);
+      closeModal();
+      toast(`${isVid ? "Video" : "Picture"} chosen. Press Publish to save it.`);
+    }));
+  }
+
   const grow = (ta) => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + "px"; };
 
   let popTarget = null, popBefore = null;
