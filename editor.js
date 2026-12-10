@@ -771,9 +771,16 @@
     notice(isVid ? "Your videos on GitHub" : "Your pictures on GitHub", "Loading…", '<button type="button" data-close>Cancel</button>');
     const headers = gh && gh.token ? ghHeaders(gh.token) : { Accept: "application/vnd.github+json" };
     const errors = [];
+    let keyBad = false;
     const lists = await Promise.all([...repos.values()].map(async ({ repo, ref }) => {
       try {
-        const r = await fetch(`https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(ref.replace(/^refs\/heads\//, ""))}?recursive=1`, { headers });
+        const api = `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(ref.replace(/^refs\/heads\//, ""))}?recursive=1`;
+        let r = await fetch(api, { headers });
+        // key not accepted (expired / wrong / no access): public repos can still be read without it
+        if ((r.status === 401 || r.status === 403 || r.status === 404) && headers.Authorization) {
+          if (r.status === 401) keyBad = true;
+          r = await fetch(api, { headers: { Accept: "application/vnd.github+json" } });
+        }
         if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub is busy. Connect GitHub (••• → GitHub settings) or try again in a few minutes." : `Could not open ${repo} (${r.status}).`);
         return ((await r.json()).tree || []).filter((t) => t.type === "blob" && (isVid ? MEDIA.vid : MEDIA.img).test(t.path))
           .map((t) => ({ path: t.path, src: `https://raw.githubusercontent.com/${repo}/${ref}/${t.path.split("/").map(encodeURIComponent).join("/")}` }));
@@ -785,6 +792,7 @@
     const repoNames = [...repos.values()].map((r) => r.repo).join(", ");    modalBox.innerHTML = `
       <div class="pfe-card pfe-lib">
         <h3>${isVid ? "Your videos on GitHub" : "Your pictures on GitHub"}</h3>
+        ${keyBad ? '<p class="pfe-warn">GitHub didn\'t accept the key saved on this device, so Upload and Publish won\'t work here. Add a fresh key in ••• → GitHub settings.</p>' : ""}
         ${files.length ? `<input type="search" placeholder="Search by name…">
         <div class="pfe-lib-grid">${files.map((f) => `
           <button type="button" class="pfe-lib-item" data-src="${esc(f.src)}" data-name="${esc(f.path.toLowerCase())}" title="${esc(f.path)}">

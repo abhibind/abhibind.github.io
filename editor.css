@@ -126,6 +126,7 @@
 /* "From GitHub" picker */
 .pfe-card.pfe-lib { width: min(720px, 100%); }
 .pfe-lib input[type="search"] { margin: 10px 0 12px; }
+.pfe-lib .pfe-warn { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff4e5; color: #8a4b00; font-size: 13px; }
 .pfe-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-height: 55vh; overflow: auto; }
 .pfe-lib-item { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--pe-card-line); border-radius: 12px; background: #fff; color: var(--pe-card-ink); font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
 .pfe-lib-item:hover { border-color: var(--pe-card-ink); }
